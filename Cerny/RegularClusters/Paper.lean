@@ -29,8 +29,7 @@ public import Cerny.RegularClusters.Positivity
 # Regular clusters and the Černý bound
 
 Formalization of the paper *Regular clusters and the Černý bound: a proof by returns, free slots
-and adjugates*. The theorem is due to John Thompson; this is the exposition of its proof as
-rewritten by B. Steinberg.
+and adjugates*, by John Thompson.
 
 Every numbered statement of the paper is a declaration below, in paper order, and its docstring
 gives the paper's number. The two main theorems, `theorem_1_1` and `theorem_1_2`, are proved from

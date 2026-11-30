@@ -6,8 +6,7 @@ every finite group is a Černý group.
 
 Author: John Thompson. The proofs were written with AI assistance (Claude, via Claude Code, and
 ChatGPT) and are checked by Lean; the author directed the work. Benjamin Steinberg posed the
-question of regular clusters and helped clarify and rewrite the proof. The main paper is his
-rewritten exposition, published under the author's name at his request.
+question of regular clusters and helped clarify and rewrite the proof.
 
 These results cover a special class of automata. They do not prove the Černý conjecture.
 
