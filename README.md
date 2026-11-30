@@ -4,11 +4,10 @@ This repository contains a Lean 4 proof, with Mathlib, of a reset bound for sync
 automata that contain a regular cluster, and the paper it formalizes. A special case is that
 every finite group is a Černý group.
 
-Author: John Thompson. The theorem, its first proof and its first full Lean formalization are the
-author's; the first proof was written up with AI assistance (ChatGPT and Claude). Benjamin
-Steinberg, who posed the question of regular clusters, rewrote that paper and simplified the
-proof. The main paper is his rewrite, published under the author's name at his request. The Lean
-formalization in this repository is the author's re-formalization of the simplified proof.
+Author: John Thompson. The theorem, its proofs and their Lean formalizations are the author's,
+developed with AI assistance (ChatGPT and Claude). The main paper presents a slightly simpler
+version of the original proof; the Lean formalization in this repository follows it. Benjamin
+Steinberg posed the question of regular clusters and suggested the simpler version.
 
 These results cover a special class of automata. They do not prove the Černý conjecture.
 

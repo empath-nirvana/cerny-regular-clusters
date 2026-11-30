@@ -52,17 +52,13 @@ sources:
       - "John Thompson"
     contributors:
       - name: "Benjamin Steinberg"
-        role: "posed the question of regular clusters; rewrote the paper and simplified the proof"
-      - name: "Benjamin Steinberg"
-        role: "suggested the Cayley–Hamilton route used in the finite-group paper"
+        role: "posed the question of regular clusters; suggested a simpler version of the proof"
     id: "paper/regular_clusters_v2.pdf (source paper/regular_clusters_v2.tex), preprint, November 2026"
     location: "Theorem 1.1 (relative extension) and Theorem 1.2 (reset bound (m-1)(n-1) + mℓ and Černý bound); formalized in Cerny/RegularClusters/Paper.lean, one declaration per numbered statement"
     note: >-
-      The main paper of this repository. The theorem and its first proof are the
-      author's; B. Steinberg rewrote the author's first paper and simplified the
-      proof, and asked that the rewrite be published under the author's name. The
-      Lean formalization here is the author's re-formalization of the simplified
-      proof, and found the corrections listed in the source. An earlier version
+      The main paper of this repository: the author's theorem with a slightly
+      simpler version of the original proof. The Lean formalization here follows
+      it and found the corrections listed in the source. An earlier version
       (paper/regular_clusters.pdf) is kept for historical interest. No referee
       has reviewed the rewritten paper; the earlier version was refereed by an AI
       panel on 2026-11-27. No human referee has reviewed either.
@@ -264,4 +260,4 @@ acknowledgements: >-
   Mathlib. The google-deepmind/formal-conjectures project for the DFA
   definitions. A. Borisov and GitHub user baobingzhang for Lean code ported in
   supporting files. Benjamin Steinberg, who posed the question of regular
-  clusters and helped clarify and rewrite the proof.
+  clusters and suggested a simpler version of the proof.
