@@ -52,7 +52,11 @@ sources:
       - "John Thompson"
     contributors:
       - name: "Benjamin Steinberg"
-        role: "posed the question for regular clusters; suggested the Cayley–Hamilton route for the pencil A + tB used in the finite-group paper; rewrote the exposition of the proof (returns, free slots and adjugates) that the Lean formalization follows; declined co-authorship"
+        role: "problem-proposer"
+      - name: "Benjamin Steinberg"
+        role: "rewrote the exposition of the proof that the Lean formalization follows (declined co-authorship)"
+      - name: "Benjamin Steinberg"
+        role: "suggested the Cayley–Hamilton route used in the finite-group paper"
     id: "paper/regular_clusters_v2.pdf (source paper/regular_clusters_v2.tex), preprint, November 2026"
     location: "Theorem 1.1 (relative extension) and Theorem 1.2 (reset bound (m-1)(n-1) + mℓ and Černý bound); formalized in Cerny/RegularClusters/Paper.lean, one declaration per numbered statement"
     note: >-
@@ -75,8 +79,7 @@ sources:
       presents the case C = Q (the compared theorem finite_group_cerny), which
       is also first presented here. The compared proof derives it from Theorem
       1.2 of the regular-cluster paper with C = Q and ℓ = 0; the paper's own
-      proof is kept in Cerny/Historical/Group. Its Lean section refers to this repository
-      at release tag v1.0. Refereed by an AI panel, revised, and read
+      proof is kept in Cerny/Historical/Group. Refereed by an AI panel, revised, and read
       independently by a second AI reader on 2026-11-27. No human referee has
       reviewed it.
     author_endorsement: "participated"
@@ -105,6 +108,7 @@ sources:
     relationship: background
     authors:
       - "L. Dubuc"
+    id: "L. Dubuc, RAIRO Inform. Théor. Appl. 32 (1998), no. 1–3, 21–34"
     location: "RAIRO Inform. Théor. Appl. 32 (1998), no. 1–3, 21–34"
     note: "The extension method for circular automata, whose architecture the proofs follow."
     author_endorsement: "n/a"
@@ -127,6 +131,7 @@ sources:
     relationship: background
     authors:
       - "I. K. Rystsov"
+    id: "I. K. Rystsov, Cybernetics and Systems Analysis 58 (2022), no. 1, 1–7"
     location: "Cybernetics and Systems Analysis 58 (2022), no. 1, 1–7; Theorem 3"
     note: >-
       Proves the bound (n-1)^2 when the permutation letters generate a regular
