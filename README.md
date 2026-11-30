@@ -53,8 +53,8 @@ Both are subsumed by the theorems above. They are restated in a separate section
   Černý bound: a proof by returns, free slots and adjugates*. The main paper. The Lean
   formalization found small corrections, which are listed in a comment at the top of the
   source.
-- Historical papers. Their results are verified in Lean in `Cerny/Historical/` and are subsumed
-  by the main paper:
+- Historical papers. Their results are subsumed by the main paper and verified in Lean: the
+  first regular-cluster paper through the main proof, the other two in `Cerny/Historical/`.
   - [`paper/regular_clusters.pdf`](paper/regular_clusters.pdf): the first version of the main
     result;
   - [`paper/finite_groups.pdf`](paper/finite_groups.pdf): *Every finite group is a Černý group*;
