@@ -1,0 +1,1820 @@
+% ---------------------------------------------------------------------------
+% Release edits (2026-11-30): author "[Author]" -> "John Thompson"; the
+% historical note after \maketitle.
+% DRAFT TEXT FOR THE AUTHOR'S APPROVAL: the author line and that note.
+% Source: the newest revision, i.e. this file as staged on 2026-11-27, which is
+% cerny repository Research/writeup/all_groups_cerny_v2_rev.tex (2026-11-27
+% 09:04) plus release edits.
+% ---------------------------------------------------------------------------
+\documentclass[11pt]{amsart}
+\usepackage[margin=1.1in]{geometry}
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern}
+\usepackage{amsmath,amssymb,amsthm}
+\usepackage{booktabs}
+\usepackage{array}
+\usepackage{longtable}
+\usepackage[hidelinks]{hyperref}
+\def\UrlBreaks{\do\/\do-}
+
+\ifdefined\DeclareUnicodeCharacter
+  \DeclareUnicodeCharacter{03A8}{\ensuremath{\Psi}}
+\else
+  \catcode`\Ψ=\active
+  \protected\defΨ{\ensuremath{\Psi}}
+\fi
+
+\newtheorem{theorem}{Theorem}[section]
+\newtheorem{lemma}[theorem]{Lemma}
+\newtheorem{proposition}[theorem]{Proposition}
+\newtheorem{corollary}[theorem]{Corollary}
+\theoremstyle{definition}
+\newtheorem{definition}[theorem]{Definition}
+\newtheorem{example}[theorem]{Example}
+\newtheorem{question}[theorem]{Question}
+\theoremstyle{remark}
+\newtheorem{remark}[theorem]{Remark}
+
+% Theorems A, B, C: ordinary theorem environments with a letter in place of the number.
+\newcommand{\lettered}[1]{\renewcommand{\thetheorem}{#1}\def\theHtheorem{main.#1}}
+
+\newenvironment{alist}
+  {\begin{enumerate}\renewcommand{\labelenumi}{\textup{(\alph{enumi})}}%
+   \renewcommand{\theenumi}{\alph{enumi}}}
+  {\end{enumerate}}
+
+\newcommand{\one}{\mathbf 1}
+\newcommand{\C}{\mathbb C}
+\newcommand{\N}{\mathbb N}
+\newcommand{\Q}{\mathbb Q}
+\newcommand{\Z}{\mathbb Z}
+\newcommand{\ctrl}{\operatorname{ctrl}}
+\newcommand{\dist}{\operatorname{dist}}
+\newcommand{\supp}{\operatorname{supp}}
+\newcommand{\ord}{\operatorname{ord}}
+\newcommand{\spn}{\operatorname{span}}
+\newcommand{\adj}{\operatorname{adj}}
+\newcommand{\red}{\operatorname{red}}
+\newcommand{\rev}{\chi_Z^{\mathrm{rev}}}
+\newcommand{\co}[1]{[t^{#1}]}
+\newcommand{\bh}{\mathbf h}
+\newcommand{\bm}{\mathbf m}
+\newcommand{\pr}[2]{\langle #1,\,#2\rangle}
+\newcommand{\Orth}{\mathrm{Orth}}
+\setlength{\emergencystretch}{3em}
+
+\title{Every finite group is a \v{C}ern\'y group}
+\author{John Thompson}
+\date{}
+
+\begin{document}
+
+\begin{abstract}
+Let $G$ be a finite group of order $n$. Consider an automaton with state set $G$ whose alphabet
+contains, for each element $g$ of some generating set of $G$, a letter acting as the right
+translation $x\mapsto xg$; the other letters act as arbitrary maps $G\to G$. We prove that if
+such an automaton is synchronizing, then every nonempty proper set $S$ of states has a word $w$
+of length at most $n$ such that the preimage of $S$ under $w$ is larger than $S$. Hence the
+automaton has a reset word of length at most $(n-1)^2$. So every finite group is a \v{C}ern\'y
+group in the sense of Steinberg. This answers a question of Steinberg and of Ara\'ujo, Cameron
+and Steinberg. The proof follows Dubuc's scheme for cyclic groups with one generator. It uses
+the Cayley--Hamilton theorem for a matrix pencil over a polynomial ring, and a positivity
+theorem for a kernel defined by walk generating functions on the Cayley graph. The three main
+theorems are formalized in Lean~4 with Mathlib; the paper lists which intermediate statements
+are formalized and which are not.
+\end{abstract}
+
+% AUTHOR: amsart expects \address, \email, \subjclass and \keywords here. Suggested:
+% \subjclass[2020]{68Q45, 20M35, 05E18}  \keywords{synchronizing automaton, reset word,
+% \v{C}ern\'y conjecture, Cayley graph, Cayley--Hamilton theorem}
+\maketitle
+
+\noindent\fbox{\parbox{\dimexpr\linewidth-2\fboxsep-2\fboxrule}{\small
+\textbf{Historical note.} This paper is included for historical interest. \emph{The proofs are AI-written}: the work was developed with AI assistance (Claude, via Claude
+Code, and ChatGPT) and formalized in Lean~4; the author directed the work. Its results are verified in Lean~4 in the formalization repository
+\url{https://github.com/empath-nirvana/cerny-regular-clusters}
+(directory \texttt{Cerny/Historical/}); file and declaration names cited in the text predate
+that reorganisation and may differ. Its main results are subsumed by the regular-cluster theorem of the main paper,
+\emph{Regular clusters and the \v{C}ern\'y bound: a proof by returns, free slots and adjugates} (the case $C=Q$).}}
+\medskip
+
+
+%======================================================================
+\section{Introduction}\label{sec:intro}
+%======================================================================
+
+\subsection{The problem}
+An automaton $\mathcal A=(Q,\Sigma)$ consists of a finite set $Q$ of states, a set $\Sigma$ of
+letters, and a map $Q\to Q$, $q\mapsto q\cdot a$, for each letter $a$. The action extends to
+words. A word $w$ is a \emph{reset word} if $Q\cdot w$ has one element, and $\mathcal A$ is
+\emph{synchronizing} if it has a reset word. The \v{C}ern\'y conjecture~\cite{Cerny} states that
+a synchronizing automaton with $n$ states has a reset word of length at most $(n-1)^2$.
+\v{C}ern\'y gave, for every $n$, an automaton $\mathcal C_n$ with $n$ states whose shortest reset
+word has length $(n-1)^2$~\cite{Cerny}; see Section~\ref{sec:reset}. The conjecture is open. The
+best known upper bounds for general automata are cubic in $n$. We refer to the
+surveys~\cite{Volkov08,Volkov22,KariVolkov} and to the list~\cite{VolkovList} for the state of
+the problem.
+
+This paper concerns automata whose state set is a finite group $G$ and whose letters include
+right translations by a generating set. Steinberg~\cite{St} introduced the following terms. In
+\cite{St} an automaton with state set $X$ is a set $\Sigma$ of maps $X\to X$. If $\Delta$
+generates a finite group $G$, the automaton $(G,\Delta)$, with $\Delta$ acting by right
+translations, is the \emph{Cayley graph} of $G$ with respect to $\Delta$, and an automaton
+$(G,\Sigma)$ \emph{contains} it if $\Delta\subseteq\Sigma$.
+
+\begin{definition}[{\cite[p.~3]{St}}]\label{def:cerny-group}
+Let $G$ be a group of order $n$ and $\Delta$ a set of generators of $G$. The Cayley graph
+$(G,\Delta)$ is a \emph{\v{C}ern\'y Cayley graph} if every synchronizing automaton $(G,\Sigma)$
+containing it has a reset word of length at most $(n-1)^2$. The group $G$ is a \emph{\v{C}ern\'y
+group} if all its Cayley graphs are \v{C}ern\'y Cayley graphs.
+\end{definition}
+
+Ara\'ujo, Cameron and Steinberg~\cite[Section~9.2]{ACS} state the same definition as follows: $G$
+is a \v{C}ern\'y group if, for every generating set $A$ of $G$ and every set $B$ of maps $G\to G$
+such that $A\cup B$ is synchronizing, there is a reset word over $A\cup B$ of length at most
+$(n-1)^2$. In both sources the generating set is arbitrary, and the further letters are arbitrary
+maps, which may be permutations.
+
+The question whether every group is a \v{C}ern\'y group is Question~1 of~\cite[Section~6]{St}
+and Problem~12.37 of~\cite{ACS} (Problem~12.36 in the arXiv version~1 of~\cite{ACS}). The authors
+of~\cite{ACS} write that ``conjecturally, all groups are \v{C}ern\'y groups, but this question is
+far from resolved'' \cite[Section~9.2]{ACS}, and that ``it is not immediately clear how to
+generalize Dubuc's result to arbitrary generating sets of cyclic groups of order not a prime
+power'' \cite[Problem~12.37]{ACS}.
+
+\subsection{Results}
+We answer the question.
+
+{\lettered{A}
+\begin{theorem}[Every finite group is a \v{C}ern\'y group]\label{thm:A}
+Let $G$ be a finite group of order $n$ and let $\mathcal A=(G,\Sigma)$ be a synchronizing
+automaton with state set $G$. Let $\Gamma\subseteq G$ be a set that generates $G$, and suppose
+that for each $g\in\Gamma$ some letter of $\Sigma$ acts by $x\mapsto xg$. Then $\mathcal A$ has a
+reset word of length at most $(n-1)^2$.
+\end{theorem}}
+\addtocounter{theorem}{-1}
+
+Theorem~\ref{thm:A} is equivalent to the statement that every finite group is a \v{C}ern\'y
+group in the sense of Definition~\ref{def:cerny-group}: take $\Gamma=\Delta$, and note that the
+reset words of an automaton depend only on the set of maps induced by its letters. The theorem
+is phrased for an alphabet of labelled letters, so several letters may have the same action.
+Letters may act as the identity, and the letters that are not used for $\Gamma$ are arbitrary
+maps, as in the definition. For $n=1$ the statement is trivial, and $\Gamma=\emptyset$ is then
+allowed. Theorem~\ref{thm:A} is proved in Section~\ref{sec:reset}.
+
+Theorem~\ref{thm:A} follows from an extension property. For $S\subseteq G$ and a word $w$ put
+$S\cdot w^{-1}=\{q\in G: q\cdot w\in S\}$. We say that $w$ \emph{extends} $S$ if
+$|S\cdot w^{-1}|>|S|$. We state the property in the form used in the proofs. A finite set
+$D\subseteq\Sigma$ of \emph{designated letters} and a map $\varphi\colon D\to G$ are given such
+that
+\begin{equation}\tag{H}\label{eq:H}
+q\cdot a=q\,\varphi(a)\quad\text{for all }q\in G,\ a\in D,\qquad\text{and}\qquad
+\langle\varphi(D)\rangle=G .
+\end{equation}
+The letters outside $D$ are called \emph{controls}.
+
+{\lettered{B}
+\begin{theorem}[Extension within $n$ letters]\label{thm:B}
+Let $G$ be a finite group of order $n$ and $\mathcal A=(G,\Sigma)$ a synchronizing automaton.
+Assume~\eqref{eq:H} for a finite set $D\subseteq\Sigma$ and a map $\varphi\colon D\to G$. Then
+every nonempty proper subset $S\subsetneq G$ is extended by a word of length at most $n$.
+\end{theorem}}
+\addtocounter{theorem}{-1}
+
+Theorem~\ref{thm:B} is proved in Section~\ref{sec:ext}. By the extension method
+(Proposition~\ref{prop:extmethod}) it implies Theorem~\ref{thm:A}; it is the stronger
+statement.
+
+The proof of Theorem~\ref{thm:B} rests on a statement about weighted Cayley graphs, which does
+not involve automata. Let $\omega\colon G\to\N$ be a function, $d=\sum_{g\in G}\omega(g)$, and let
+$A$ be the $G\times G$ matrix $A(x,y)=\omega(x^{-1}y)$. Let
+$R_g(t)=\sum_{k\ge0}A^k(e,g)\,t^k\in\Z[[t]]$, where $e$ is the identity of $G$. For
+$0\le r\le n-1$ and $g=(g_0,\dots,g_r)\in G^{r+1}$ put
+\begin{equation}\label{eq:K}
+K_r(g)\;=\;\co{n-1-r}\ \det(I-tA)\cdot\Bigl(\sum_{j\ge0}d^jt^j\Bigr)\cdot\prod_{i=0}^r R_{g_i}(t)
+\ \in\Z,
+\end{equation}
+where $\co N$ denotes the coefficient of $t^N$. A \emph{word over} $\supp\omega=\{g:\omega(g)>0\}$
+is a finite sequence of elements of $\supp\omega$; its product is the product of its entries in
+order.
+
+{\lettered{C}
+\begin{theorem}[Cayley-walk positivity]\label{thm:C}
+Let $G$ be a finite group of order $n$, $\omega\colon G\to\N$, $0\le r\le n-1$ and
+$g\in G^{r+1}$.
+\begin{alist}
+\item $K_r(g)\ge0$.
+\item If $K_r(g)\ne0$, then there are words $l_0,\dots,l_r$ over $\supp\omega$ such that $l_i$
+has product $g_i$ and $r+\sum_{i=0}^r|l_i|\le n-1$.
+\item Suppose that $\supp\omega$ generates $G$. If there are words $l_0,\dots,l_r$ over
+$\supp\omega$ such that $l_i$ has product $g_i$ and $r+\sum_{i=0}^r|l_i|\le n-1$, then
+$K_r(g)>0$.
+\end{alist}
+\end{theorem}}
+\addtocounter{theorem}{-1}
+
+If $\supp\omega$ generates $G$, let $\dist(g)$ be the least length of a word over $\supp\omega$
+with product $g$. Then parts (a)--(c) say that $K_r(g)>0$ if and only if
+$r+\sum_i\dist(g_i)\le n-1$. Theorem~\ref{thm:C} is proved in Section~\ref{sec:pos}
+(Corollary~\ref{cor:Knonneg}, Proposition~\ref{prop:support} and Theorem~\ref{thm:Kpos}). The
+polynomial $\det(I-tA)\sum_jd^jt^j$ has coefficients of both
+signs in general (Example~\ref{ex:S3}), so part~(a) does not follow from termwise
+nonnegativity.
+
+\subsection{Earlier results}\label{sec:earlier}
+We list the results on \v{C}ern\'y groups known to us. We use the notation of
+Definition~\ref{def:cerny-group}.
+\begin{itemize}
+\item Pin~\cite{Pin78}: the cyclic group $\Z_p$, $p$ prime, is a \v{C}ern\'y group. We quote
+this from~\cite[Theorem~1.1]{St}.
+\item Dubuc~\cite{Dubuc}: if some letter of a synchronizing automaton with $n$ states acts as a
+cyclic permutation of all states, there is a reset word of length at most $(n-1)^2$. So the
+Cayley graph of $\Z_n$ with respect to one generator is a \v{C}ern\'y Cayley graph. Every
+generating set of $\Z_{p^m}$ contains a generator, so $\Z_{p^m}$ is a \v{C}ern\'y group
+\cite[p.~3]{St}.
+\item Rystsov~\cite{Rystsov95}, in the formulation of~\cite[Theorem~1.3]{St}: an automaton
+containing the Cayley graph $(G,\Delta)$ has, if it is synchronizing, a reset word of length at
+most $1+(n-1+\operatorname{diam}_\Delta(G))(n-2)$, where $\operatorname{diam}_\Delta(G)$ is the
+least $m$ such that every element of $G$ is a product of at most $m$ elements of $\Delta$. Since
+$\operatorname{diam}_\Delta(G)\le n-1$, this is at most $2n^2-6n+5$
+\cite[Proposition~9.4]{ACS}.
+\item Steinberg~\cite[Theorem~3.4]{St}: the bound
+$1+(n-m(G)+\operatorname{diam}_\Delta(G))(n-2)$, where $m(G)$ is the largest degree of an
+irreducible representation of $G$ over $\Q$. Hence $(G,\Delta)$ is a \v{C}ern\'y Cayley graph if
+$\operatorname{diam}_\Delta(G)\le m(G)$. Steinberg also proves that the elementary abelian
+groups $\Z_p^m$ are \v{C}ern\'y groups~\cite[Theorem~5.2]{St}, and that the dihedral groups
+$D_p$ and $D_{p^2}$ are \v{C}ern\'y groups for odd primes $p$~\cite[Theorems~5.8 and~5.10]{St}.
+Further \v{C}ern\'y Cayley graphs of cyclic,
+dihedral, symmetric, alternating and (projective) special linear groups are obtained
+in~\cite{St}.
+\item Rystsov~\cite[Theorem~3]{Rystsov22}: if every letter of a synchronizing automaton with
+$n$ states acts as a permutation or as a \emph{simple idempotent} (a map that moves exactly one
+state and fixes the others), and the permutation letters generate a regular permutation group,
+then there is a reset word of length at most $(n-1)^2$. So the conclusion of
+Theorem~\ref{thm:A} was known, for every finite group and every generating set, when all
+letters other than the translations are simple idempotents. This includes cyclic groups of any
+order with arbitrary generating sets, under that restriction. The proof in~\cite{Rystsov22}
+extends every nonempty proper subset by a word consisting of a simple idempotent followed by
+fewer than $n$ permutation letters, so it also gives the conclusion of Theorem~\ref{thm:B} for
+this class. We read the Ukrainian original; we did not check its proofs in detail.
+\end{itemize}
+The locators in~\cite{St} are those of the arXiv version.
+In~\cite[Section~6]{St} it is conjectured that all cyclic groups, all abelian groups, and all
+dihedral groups are \v{C}ern\'y groups (Conjectures~2, 3 and~4), and it is asked whether all
+symmetric groups are (Question~2). Theorem~\ref{thm:A} settles these. The definition of a
+\v{C}ern\'y group requires the bound for arbitrary further letters. For a general group, a
+general generating set and arbitrary further letters, the best bound known before was that
+of~\cite[Theorem~3.4]{St}. It
+gives $(n-1)^2$ only if $\operatorname{diam}_\Delta(G)\le m(G)$; for instance it does not give
+$(n-1)^2$ for $\Z_p^m$ with $m>1$ and $\Delta$ a basis~\cite[Section~5.1]{St}.
+
+Two related classes should be mentioned. The \emph{regular automata} of
+Rystsov~\cite{Rystsov95}, as defined in~\cite[item~D4]{VolkovList}, include the automata of
+Theorem~\ref{thm:A}: for the set of words required by the definition, take the empty word and,
+for each $g\neq e$, one shortest word over the translation letters with product $g$. The bound
+stated for regular automata in~\cite[item~D4]{VolkovList} is $2(n-1)^2$. For automata in which the permutation letters
+generate a transitive group and every other letter has image of size $n-1$, Zhu~\cite{Zhu}
+proved the bound $2n^2-7n+7$.
+
+Three further items overlap cases of Theorem~\ref{thm:A}. The first and largest is the
+theorem of~\cite{Rystsov22} stated above: Theorem~\ref{thm:A} removes its restriction on the
+further letters, which may now be arbitrary maps, including permutations outside the group of
+translations and maps with image of any size. The second is item~A9
+of~\cite{VolkovList}, which we quote without having read the sources given there: the bound
+$(n-1)^2$ holds if a certain graph, the restricted Rystsov graph, is strongly connected. Its
+edges are $q\to p$ for the words $w$ of length at most $n$ with $|Q\setminus Q\cdot w|=1$,
+where $q$ is the state outside $Q\cdot w$ and $p$ the state with two preimages. Let an
+automaton of Theorem~\ref{thm:A} have a letter $f$ with $|G\setminus G\cdot f|=1$, let $q$ and
+$p$ be these two states for $f$, and put $h=q^{-1}p$. Following $f$ by a shortest word of
+translations with product $g$ gives the edge $qg\to pg$, that is, the edges $x\to xh$ for all
+$x\in G$. So item~A9 covers such an automaton if $h$ generates $G$, whatever the other letters
+are; then $G$ is cyclic. The third item is a preprint. Rystsov~\cite{Rystsov25} considers
+monoids $M$ generated by a regular permutation group $G$ and one simple idempotent $f$. It is stated there that such a monoid
+contains a constant map if and only if $G$ is cyclic, generated by a certain element $y$
+\cite[Theorem~4.5]{Rystsov25}, and that in this case, for every generating set $X$ of the
+monoid $M=\langle f,y\rangle$, the automaton with letters $X$ has a reset word of length at most
+$(n-1)^2$ \cite[Theorem~4.9]{Rystsov25}. This concerns cyclic groups of any order with
+arbitrary generating sets, under the restriction that the letters generate exactly the monoid
+$\langle f,y\rangle$, which is the transition monoid of the \v{C}ern\'y automaton
+$\mathcal C_n$. We have not checked the proofs in~\cite{Rystsov25}. Theorem~\ref{thm:A}
+has no restriction on the group or on the further letters.
+
+We found no earlier proof that every finite group is a \v{C}ern\'y group, nor that all cyclic,
+all abelian or all dihedral groups are. This statement rests on the following search, made in
+November 2026. We read \cite{St}, \cite[Sections~9 and~12]{ACS}, \cite{Dubuc}, \cite{Zhu},
+\cite{Rystsov22}, \cite{Rystsov25} and the list~\cite{VolkovList} (version~4, January 2026).
+We searched the web and arXiv for the terms of Definition~\ref{def:cerny-group}. The papers
+listed by Semantic Scholar as citing \cite{St} or \cite{ACS} were examined by title; this is
+how \cite{Rystsov22} was found. We did not search zbMATH, MathSciNet or Google Scholar. We
+also did not find Theorem~\ref{thm:C} in these sources.
+
+A generalization of Theorem~\ref{thm:A}, in which the translations act regularly on a subset of
+the states, is the subject of~\cite{RC}.
+
+\subsection{Method}
+The proof follows the scheme of Dubuc~\cite[Proposition~4.6]{Dubuc}, as analysed by
+Steinberg~\cite[Section~3]{St}. Fix $S$ and suppose that no word of length at most $n$ extends
+$S$. Let $P_w$ be the $0/1$ matrix of the word $w$ and $u_f=\one P_f-\one$ for a letter $f$. Then
+$|S\cdot(fw)^{-1}|-|S\cdot w^{-1}|$ is the pairing of the row $u_fP_w$ with the indicator of $S$
+(Lemma~\ref{lem:pairing}). One shows by induction on the number $r$ of controls in $w$ that all
+these pairings vanish. Then $|S\cdot w^{-1}|=|S|$ for all $w$, which is impossible for a reset
+word.
+
+The induction step needs a linear relation among the rows $u_fP_w$ with $r$ controls, modulo
+rows with fewer controls, with nonnegative coefficients, supported on words of length at most
+$n-1$, and with a positive coefficient at each such word. This sign argument is used by
+Dubuc~\cite{Dubuc} and was isolated by Steinberg as the ``Standard Argument''
+\cite[Lemma~3.1]{St} (numbering of the arXiv version). In Dubuc's proof for one cyclic letter $c$ the words are
+$c^{t_0}b_1c^{t_1}\cdots b_rc^{t_r}$ with $t_0+\dots+t_r\le n-1-r$
+\cite[proof of Proposition~4.6]{Dubuc}. For a general group we proceed as follows.
+\begin{itemize}
+\item Let $A$ be the sum of the matrices of the designated letters and $B$ the sum of the
+matrices of the controls that occur in $w$. The matrix $A+tB$ over $\C[t]$ has constant row
+sums. We apply the Cayley--Hamilton theorem to its action on the zero-sum rows, a free module
+of rank $n-1$, and take the coefficient of $t^r$ (Section~\ref{sec:lemmaS}).
+\item The designated letters are translations. So the coefficients of the resulting relation
+are the numbers $K_r$ of~\eqref{eq:K}, with $\omega(g)$ the number of designated letters acting
+as $x\mapsto xg$ (Section~\ref{sec:bridge}).
+\item Theorem~\ref{thm:C} gives the signs. It is proved in Section~\ref{sec:pos} by a recursion
+that deletes one vertex of the Cayley graph at a time.
+\end{itemize}
+The induction is carried out in Section~\ref{sec:ext}. Section~\ref{sec:reset} derives
+Theorem~\ref{thm:A} and discusses sharpness. Section~\ref{sec:lean} describes the
+formalization. Section~\ref{sec:remarks} contains remarks and open questions.
+
+The hypothesis that the translations generate $G$ is used in one place only: the existence of
+an edge leaving every nonempty proper set of vertices of the Cayley graph
+(Lemma~\ref{lem:exitedge}), which gives Theorem~\ref{thm:C}(c). Without this hypothesis Theorem~\ref{thm:A} would be the
+\v{C}ern\'y conjecture itself (take $\Gamma=\emptyset$).
+Synchronization is used at the end of the proof of Theorem~\ref{thm:B} and in
+Proposition~\ref{prop:extmethod}.
+
+%======================================================================
+\section{Preliminaries}\label{sec:setup}
+%======================================================================
+
+\subsection{Automata}
+An \emph{automaton} $\mathcal A=(Q,\Sigma)$ is a finite set $Q$ of \emph{states}, a set $\Sigma$
+of \emph{letters}, and for each $a\in\Sigma$ a map $Q\to Q$ written $q\mapsto q\cdot a$. The set
+$\Sigma$ may be infinite, and different letters may give the same map. A \emph{word} is a finite
+sequence of letters. We write $|w|$ for the length of a word $w$, $\varepsilon$ for the empty
+word, and $vw$ for the concatenation of $v$ and $w$. Words act on the right:
+$q\cdot\varepsilon=q$ and $q\cdot(aw)=(q\cdot a)\cdot w$ for a letter $a$. So in $q\cdot(vw)$ the
+word $v$ acts first. For $S\subseteq Q$ and a word $w$,
+\[
+S\cdot w=\{q\cdot w:q\in S\},\qquad S\cdot w^{-1}=\{q\in Q:q\cdot w\in S\}.
+\]
+Then $S\cdot(vw)^{-1}=(S\cdot w^{-1})\cdot v^{-1}$. A word $w$ is a \emph{reset word} if
+$|Q\cdot w|=1$. The automaton is \emph{synchronizing} if it has a reset word. A word $w$
+\emph{extends} $S$ if $|S\cdot w^{-1}|>|S|$.
+
+\emph{Notation.} $\N=\{0,1,2,\dots\}$. For a polynomial or power series $F$ in $t$, $\co kF$
+is the coefficient of $t^k$; for a matrix or row with such entries it is taken entrywise. $I$
+is an identity matrix and $I(x,z)$ its entry, which is $1$ if $x=z$ and $0$ otherwise. For a
+set $X$ and $x\in X$ we write $X\setminus x$ for $X\setminus\{x\}$. The unit row at $x$ is
+$e_x$.
+
+Throughout the paper, $G$ is a finite group of order $n\ge1$ with identity $e$, and
+$\mathcal A=(G,\Sigma)$ is an automaton with state set $G$. We write $q\cdot a$ for the action of
+a letter and juxtaposition for the product in $G$.
+
+\subsection{Matrices and the pairing}
+Elements of $\C^G$ are row vectors, and matrices act on them from the right. For a letter $a$
+let $P_a$ be the $G\times G$ matrix with $P_a(x,y)=1$ if $x\cdot a=y$ and $P_a(x,y)=0$
+otherwise. For a word $w=a_1\cdots a_k$ put $P_w=P_{a_1}\cdots P_{a_k}$, and $P_\varepsilon=I$.
+Then $P_w(x,y)=1$ if $x\cdot w=y$ and $0$ otherwise, and $P_{vw}=P_vP_w$. Each row of $P_w$ has
+exactly one entry $1$. For a row vector $v$ we have $(vP_w)(y)=\sum_{x:\,x\cdot w=y}v(x)$.
+
+Let $\one\in\C^G$ be the row with all entries $1$. For a row $v$ and $S\subseteq G$ put
+$\pr vS=\sum_{s\in S}v(s)$. This is linear in $v$. Fix $S\subseteq G$. For a word $w$ and a
+letter $f$ put
+\[
+\mu(w)=\mu_S(w)=|S\cdot w^{-1}|,\qquad u_f=\one P_f-\one .
+\]
+
+\begin{lemma}[Pairing]\label{lem:pairing}
+For every word $w$ and every letter $f$,
+\[
+\pr{\one P_w}{S}=\mu(w)\qquad\text{and}\qquad\pr{u_fP_w}{S}=\mu(fw)-\mu(w).
+\]
+\end{lemma}
+\begin{proof}
+$\pr{\one P_w}S=\sum_{y\in S}|\{x:x\cdot w=y\}|=|\{x:x\cdot w\in S\}|=\mu(w)$. The second
+identity follows from $u_fP_w=\one P_{fw}-\one P_w$.
+\end{proof}
+
+\begin{lemma}\label{lem:perm}
+If a letter $b$ acts bijectively on $G$, then $\mu(bw)=\mu(w)$ for every word $w$.
+\end{lemma}
+\begin{proof}
+$S\cdot(bw)^{-1}$ is the preimage of $S\cdot w^{-1}$ under the bijection $q\mapsto q\cdot b$.
+\end{proof}
+
+A matrix $P$ over a commutative ring $\Lambda$ has \emph{constant row sums} $s\in\Lambda$ if
+$\sum_yP(x,y)=s$ for every $x$. The matrices $P_w$ have constant row sums $1$.
+
+\subsection{Designated letters and controls}\label{sec:designated}
+From now on we assume~\eqref{eq:H}: $D\subseteq\Sigma$ is a finite set, $\varphi\colon D\to G$ is a
+map, every $a\in D$ acts by $q\mapsto q\,\varphi(a)$, and $\varphi(D)$ generates $G$. The map
+$\varphi$ need not be injective, and $\varphi(a)=e$ is allowed. Every letter of $D$ acts
+bijectively. The letters of $\Sigma\setminus D$ are the \emph{controls}; nothing is assumed
+about them. For a word $l=a_1\cdots a_k$ over $D$ put $\varphi(l)=\varphi(a_1)\cdots\varphi(a_k)$,
+so that $q\cdot l=q\,\varphi(l)$.
+
+For $g\in G$ let $T_g$ be the matrix of the right translation by $g$: $T_g(x,y)=1$ if $xg=y$ and
+$0$ otherwise. Then
+\begin{equation}\label{eq:T}
+T_gT_h=T_{gh},\qquad T_e=I,\qquad P_a=T_{\varphi(a)}\ \ (a\in D),\qquad P_l=T_{\varphi(l)}\ \
+(l\text{ a word over }D).
+\end{equation}
+Put
+\begin{equation}\label{eq:A}
+\omega(g)=|\{a\in D:\varphi(a)=g\}|,\qquad d=|D|=\sum_{g\in G}\omega(g),\qquad
+A=\sum_{a\in D}P_a=\sum_{g\in G}\omega(g)\,T_g .
+\end{equation}
+So $A(x,y)=\omega(x^{-1}y)$, as in Section~\ref{sec:intro}, and $\supp\omega=\varphi(D)$ generates
+$G$. The matrix $A$ has constant row sums $d$.
+
+\subsection{The filtration by the number of controls}
+For a word $w$ let $\ctrl(w)$ be the number of positions of $w$ that hold a control. Then
+$\ctrl(vw)=\ctrl(v)+\ctrl(w)$ and $\ctrl(w)\le|w|$. Let
+\[
+Z=\Bigl\{v\in\C^G:\sum_{x\in G}v(x)=0\Bigr\}
+\]
+be the space of \emph{zero-sum rows}; $\dim Z=n-1$. For an integer $j\ge0$ define
+\[
+L_j=\spn_\C\{u_fP_w:\ f\in\Sigma,\ w\text{ a word with }\ctrl(w)\le j\},\qquad L_{-1}=0 .
+\]
+
+\begin{lemma}[The filtration]\label{lem:filt}
+For all $j\ge-1$:
+\begin{alist}
+\item $L_j\subseteq L_{j+1}$, and $u_f\in L_0$ for every letter $f$;
+\item $L_jP_a\subseteq L_j$ for $a\in D$, hence $L_jA\subseteq L_j$;
+\item $L_jP_b\subseteq L_{j+1}$ for every letter $b$;
+\item $L_j\subseteq Z$.
+\end{alist}
+\end{lemma}
+\begin{proof}
+(a) holds by definition, since $u_f=u_fP_\varepsilon$. For (b) and (c) it suffices to consider
+the spanning rows: $u_fP_wP_b=u_fP_{wb}$, and $\ctrl(wb)$ equals $\ctrl(w)$ if $b\in D$ and
+$\ctrl(w)+1$ otherwise. For (d), if $P$ has constant row sums $1$, then
+$\sum_y(vP)(y)=\sum_xv(x)\sum_yP(x,y)=\sum_xv(x)$. Hence the entries of $u_fP_w$ sum to the
+same number as those of $u_f$, which is $n-n=0$.
+\end{proof}
+
+%======================================================================
+\section{The Cayley--Hamilton theorem for the pencil \texorpdfstring{$A+tB$}{A+tB}}\label{sec:lemmaS}
+%======================================================================
+
+In this section the designated letters need not be translations. We use only that the matrices
+$P_a$ have constant row sums $1$, and Lemma~\ref{lem:filt}.
+
+\subsection{The zero-sum rows over a commutative ring}
+
+Let $\Lambda$ be a commutative ring. Fix $o\in G$ and put $G'=G\setminus\{o\}$. Let
+$Z_\Lambda=\{v\in \Lambda^G:\sum_xv(x)=0\}$. For $v\in \Lambda^G$ let $\bar v\in \Lambda^{G'}$ be its restriction to
+$G'$. For a matrix $P\in \Lambda^{G\times G}$ define $\red P\in \Lambda^{G'\times G'}$ by
+\[
+(\red P)(x,y)=P(x,y)-P(o,y)\qquad(x,y\in G').
+\]
+
+\begin{lemma}[Coordinates on $Z_\Lambda$]\label{lem:coords}
+Let $P\in \Lambda^{G\times G}$ have constant row sums $s$.
+\begin{alist}
+\item $\sum_y(vP)(y)=s\sum_xv(x)$ for every $v\in \Lambda^G$. In particular $Z_\Lambda P\subseteq Z_\Lambda$.
+\item If $u\in Z_\Lambda$, then $\overline{uP}=\bar u\cdot\red P$.
+\item If $u\in Z_\Lambda$ and $\bar u=0$, then $u=0$.
+\item If $u\in Z_\Lambda$ and $k\ge0$, then $uP^k\in Z_\Lambda$ and $\overline{uP^k}=\bar u\,(\red P)^k$.
+\end{alist}
+\end{lemma}
+\begin{proof}
+(a) $\sum_y\sum_xv(x)P(x,y)=\sum_xv(x)\sum_yP(x,y)=s\sum_xv(x)$.
+
+(b) Let $y\in G'$. Since $u(o)=-\sum_{x\in G'}u(x)$,
+\[
+(uP)(y)=\sum_{x\in G'}u(x)P(x,y)+u(o)P(o,y)=\sum_{x\in G'}u(x)\bigl(P(x,y)-P(o,y)\bigr)
+=(\bar u\,\red P)(y).
+\]
+
+(c) $u(o)=-\sum_{x\in G'}u(x)=0$.
+
+(d) Induction on $k$. The case $k=0$ is trivial. If the claim holds for $k$, then
+$uP^{k+1}=(uP^k)P$ lies in $Z_\Lambda$ by (a), and
+$\overline{uP^{k+1}}=\overline{uP^k}\,\red P=\bar u\,(\red P)^{k+1}$ by (b) applied to $uP^k$.
+\end{proof}
+
+Let $e_x\in \Lambda^G$ be the unit row at $x$. By (c), the map $u\mapsto\bar u$ is injective on
+$Z_\Lambda$, and the row $e_x-e_o\in Z_\Lambda$ ($x\in G'$) has restriction the unit row at $x$. So $Z_\Lambda$ is
+a free $\Lambda$-module with basis $(e_x-e_o)_{x\in G'}$, the coordinates of $u\in Z_\Lambda$ in this basis
+are $\bar u$, and by (b) the matrix of $u\mapsto uP$ on $Z_\Lambda$ in this basis is $\red P$, with
+rows as coordinate vectors.
+
+\begin{lemma}[Cayley--Hamilton on $Z_\Lambda$]\label{lem:CHZ}
+Let $P\in \Lambda^{G\times G}$ have constant row sums, and write
+$\det(XI-\red P)=\sum_{j=0}^{n-1}c_jX^j\in \Lambda[X]$. Then
+\[
+\sum_{j=0}^{n-1}c_j\,uP^j=0\qquad\text{for every }u\in Z_\Lambda .
+\]
+\end{lemma}
+\begin{proof}
+The Cayley--Hamilton theorem holds for square matrices over a commutative ring
+\cite[Chapter~XIV, \S3]{Lang}. For $\red P$ it gives $\sum_jc_j(\red P)^j=0$. Let
+$y=\sum_jc_j\,uP^j$. By Lemma~\ref{lem:coords}(d), $y\in Z_\Lambda$ and
+$\bar y=\sum_jc_j\,\bar u\,(\red P)^j=0$. By Lemma~\ref{lem:coords}(c), $y=0$.
+\end{proof}
+
+\begin{lemma}[Splitting off the row sum]\label{lem:split}
+Let $P\in \Lambda^{G\times G}$ have constant row sums $s$. Then
+$\det(XI-P)=(X-s)\det(XI-\red P)$.
+\end{lemma}
+\begin{proof}
+List the elements of $G$ as those of $G'$ followed by $o$. Let $E$ be the $G\times G$ matrix
+whose rows are $b_x=e_x-e_o$ for $x\in G'$, and $b_o=e_o$. In block form
+$E=\begin{pmatrix}I&-\one^{\top}\\0&1\end{pmatrix}$, where $\one^{\top}$ is the column of ones
+of length $n-1$. The matrix $E'=\begin{pmatrix}I&\one^{\top}\\0&1\end{pmatrix}$ satisfies
+$EE'=E'E=I$. Row $x$ of $EP$ is $b_xP$. For $x\in G'$ we have $b_xP\in Z_\Lambda$, and by
+Lemma~\ref{lem:coords}(b) its restriction to $G'$ is row $x$ of $\red P$; hence
+$b_xP=\sum_{y\in G'}(\red P)(x,y)\,b_y$. Also
+\[
+b_oP=\sum_{y\in G}P(o,y)\,e_y=\sum_{y\in G'}P(o,y)\,(e_y-e_o)+s\,e_o
+=\sum_{y\in G'}P(o,y)\,b_y+s\,b_o .
+\]
+These two formulas say that $EP=P'E$, where
+$P'=\begin{pmatrix}\red P&0\\ p&s\end{pmatrix}$ and $p=(P(o,y))_{y\in G'}$. So $P'=EPE'$, and
+$\det(XI-P)=\det\bigl(E(XI-P)E'\bigr)=\det(XI-P')$. The matrix $XI-P'$ is block lower
+triangular, so its determinant is $\det(XI-\red P)\,(X-s)$.
+\end{proof}
+
+\begin{definition}\label{def:chiZ}
+Take $\Lambda=\C$ and $P=A$. Let
+\[
+\chi_Z=\det(XI-\red A)=\sum_{k=0}^{n-1}\kappa_kX^k\in\C[X],
+\]
+and put $\kappa_k=0$ for $k\ge n$. By the paragraph after Lemma~\ref{lem:coords}, $\chi_Z$ is the
+characteristic polynomial of the linear map $v\mapsto vA$ on $Z$; in particular it does not
+depend on $o$. It is monic of degree $n-1$ and has integer coefficients.
+\end{definition}
+
+\subsection{The pencil and its coefficients}
+
+Fix a finite set $C$ of controls, and let
+\[
+B=\sum_{b\in C}P_b,\qquad M(t)=A+tB\in\C[t]^{G\times G}.
+\]
+The matrix $B$ has constant row sums $|C|$, so $M(t)$ has constant row sums $d+|C|\,t\in\C[t]$.
+For $j,b\ge0$ let $M_{j,b}\in\C^{G\times G}$ be the matrix whose entries are the coefficients
+of $t^b$ in the entries of $M(t)^j$. We write $M_{j,b}=\co b\,M(t)^j$. For
+$\bm=(m_0,\dots,m_b)\in\N^{b+1}$ put $|\bm|=m_0+\dots+m_b$.
+
+\begin{lemma}[Coefficients of the pencil]\label{lem:pencil}
+\begin{alist}
+\item $M_{0,0}=I$; $M_{0,b+1}=0$; $M_{j+1,0}=A\,M_{j,0}$; and
+$M_{j+1,b+1}=A\,M_{j,b+1}+B\,M_{j,b}$.
+\item $M_{j,b}=\sum A^{m_0}BA^{m_1}B\cdots BA^{m_b}$, the sum over all $\bm\in\N^{b+1}$ with
+$|\bm|=j-b$. The sum is empty if $b>j$.
+\item $M_{j,b}=\sum_wP_w$, the sum over all words $w$ of length $j$ over $D\cup C$ with
+$\ctrl(w)=b$.
+\item If $v\in L_p$ with $p\ge-1$, then $vM_{j,b}\in L_{p+b}$. In particular
+$u_fM_{j,b}\in L_b$ for every letter $f$.
+\item For every $v\in\C^G$, the entries of $v\,M_{j,b}$ are the coefficients of $t^b$ in the
+entries of $v\,M(t)^j$.
+\end{alist}
+\end{lemma}
+\begin{proof}
+(a) $M(t)^0=I$ gives the first two claims. For the others,
+$M(t)^{j+1}=A\,M(t)^j+t\,B\,M(t)^j$; take the coefficients of $t^0$ and of $t^{b+1}$.
+
+(b) Induction on $j$, using (a). For $j=0$ the sum is $I$ if $b=0$ and empty if $b\ge1$. Assume
+the claim for $j$ and all $b$. For $b=0$, $M_{j+1,0}=A\,A^j=A^{j+1}$. For $b+1$, the terms of the
+claimed sum for $(j+1,b+1)$ with $m_0\ge1$ are $A$ times the terms for $(j,b+1)$, by lowering
+$m_0$ by one. The terms with $m_0=0$ are $B$ times the terms for $(j,b)$, by deleting $m_0$. By
+(a) the two parts add up to $M_{j+1,b+1}$.
+
+(c) Since $D\cap C=\emptyset$, $M(t)=\sum_{a\in D\cup C}t^{\epsilon(a)}P_a$ with $\epsilon(a)=1$
+for $a\in C$ and $\epsilon(a)=0$ for $a\in D$. By distributivity,
+$M(t)^j=\sum_{a_1,\dots,a_j}t^{\epsilon(a_1)+\dots+\epsilon(a_j)}P_{a_1\cdots a_j}$, and
+$\epsilon(a_1)+\dots+\epsilon(a_j)=\ctrl(a_1\cdots a_j)$.
+
+(d) Induction on $j$ using (a), for all $p$ and $b$ at once. The case $j=0$ is clear. In the
+step, $vA\in L_p$ and $vB\in L_{p+1}$ by Lemma~\ref{lem:filt}(b),(c), so
+$vM_{j+1,0}=(vA)M_{j,0}\in L_p$ and
+$vM_{j+1,b+1}=(vA)M_{j,b+1}+(vB)M_{j,b}\in L_{p+b+1}$. The last claim uses $u_f\in L_0$.
+
+(e) The entries of $v$ are constants.
+\end{proof}
+
+\subsection{The coefficient of \texorpdfstring{$t^r$}{t\^{}r}}
+
+Take $o=e$ and let
+\[
+\chi_t(X)=\det\bigl(XI-\red M(t)\bigr)=\sum_{j=0}^{n-1}c_j(t)\,X^j,\qquad c_j(t)\in\C[t].
+\]
+
+\begin{lemma}\label{lem:bookkeeping}
+$c_j(0)=\kappa_j$ for $0\le j\le n-1$.
+\end{lemma}
+\begin{proof}
+Evaluation at $t=0$ is a ring homomorphism $\C[t]\to\C$. Applied to the entries of a matrix it
+commutes with $\red$ and with the determinant. It maps $M(t)$ to $A$. So it maps $\chi_t$ to
+$\det(XI-\red A)=\chi_Z$.
+\end{proof}
+
+\begin{proposition}[The level-$r$ identity]\label{prop:lemmaS}
+For every $r\ge0$ and every letter $f$,
+\begin{equation}\label{eq:coeffCH}
+\sum_{j=0}^{n-1}\kappa_j\;u_fM_{j,r}\;=\;-\sum_{s=1}^{r}\ \sum_{j=0}^{n-1}\bigl(\co s c_j\bigr)\;
+u_fM_{j,r-s}.
+\end{equation}
+The left side equals
+\begin{equation}\label{eq:boxsum}
+\sum_{\bm\in\N^{r+1}}\kappa_{r+|\bm|}\;u_fA^{m_0}BA^{m_1}\cdots BA^{m_r},
+\end{equation}
+a finite sum because $\kappa_k=0$ for $k\ge n$. The right side lies in $L_{r-1}$.
+\end{proposition}
+\begin{proof}
+By Lemma~\ref{lem:filt}(d), $u_f\in Z$. Its entries are constants, so $u_f\in Z_{\C[t]}$. The
+matrix $M(t)$ has constant row sums. Lemma~\ref{lem:CHZ} with $\Lambda=\C[t]$ and $P=M(t)$ gives
+\[
+\sum_{j=0}^{n-1}c_j(t)\,u_fM(t)^j=0\qquad\text{in }\C[t]^G.
+\]
+Take the coefficient of $t^r$ in each entry. For a polynomial $p$ and a row $y$ with polynomial
+entries, $\co r(p\,y)=\sum_{s=0}^r(\co sp)\,(\co{r-s}y)$, and $\co b(u_fM(t)^j)=u_fM_{j,b}$ by
+Lemma~\ref{lem:pencil}(e). Hence
+\[
+\sum_{j=0}^{n-1}\sum_{s=0}^{r}\bigl(\co sc_j\bigr)\,u_fM_{j,r-s}=0 .
+\]
+The terms with $s=0$ have coefficient $\co0c_j=\kappa_j$ by Lemma~\ref{lem:bookkeeping}. Moving
+the terms with $s\ge1$ to the right side gives~\eqref{eq:coeffCH}.
+
+By Lemma~\ref{lem:pencil}(b),
+$\sum_j\kappa_jM_{j,r}=\sum_{j}\kappa_j\sum_{|\bm|=j-r}A^{m_0}B\cdots BA^{m_r}$. Each
+$\bm\in\N^{r+1}$ occurs for exactly one $j$, namely $j=r+|\bm|$, and the terms with
+$r+|\bm|\ge n$ are absent because $\kappa_k=0$ for $k\ge n$. This gives~\eqref{eq:boxsum}.
+
+For $s\ge1$ we have $u_fM_{j,r-s}\in L_{r-s}\subseteq L_{r-1}$ by Lemma~\ref{lem:pencil}(d) and
+Lemma~\ref{lem:filt}(a). If $r=0$ the right side is an empty sum.
+\end{proof}
+
+In $c_j(t)\,u_fM(t)^j$ a power $t^r$ is the product of $t^s$ from $c_j$ and $t^{r-s}$ from
+$M(t)^j$, and by Lemma~\ref{lem:pencil}(c) the factor $t^{r-s}$ from $M(t)^j$ belongs to words
+with exactly $r-s$ controls. So only the constant terms $\kappa_j$ of the $c_j$ are paired with
+words with $r$ controls.
+
+\begin{remark}[The case $r=0$]\label{rem:level0}
+For $r=0$ the identity~\eqref{eq:coeffCH} reads $u_f\,\chi_Z(A)=0$. This is Lemma~\ref{lem:CHZ}
+for $\Lambda=\C$ and $P=A$; the set $C$ plays no role.
+\end{remark}
+
+\begin{remark}[Why the zero-sum rows]\label{rem:whyZ}
+This remark is not used in the proofs. The Cayley--Hamilton theorem for $M(t)$ on all of $\C[t]^G$ uses the polynomial
+$\det(XI-M(t))=(X-d-|C|\,t)\,\chi_t(X)$ (Lemma~\ref{lem:split}), of degree $n$ in $X$. The same
+extraction of the coefficient of $t^r$ then produces relations among words of length up to $n$,
+not $n-1$. With the letter $f$ in front these words have length $n+1$, which is one more than
+the argument of Section~\ref{sec:ext} allows. The factor $\sum_jd^jt^j$ in~\eqref{eq:K} comes
+from dividing out $X-d$ (Corollary~\ref{cor:rev}).
+\end{remark}
+
+\begin{remark}[Diagonalizability is not available]\label{rem:nondiag}
+The matrix $A$ need not be diagonalizable. Let $G=D_4$ be the dihedral group of order $8$ and
+let $D$ consist of two letters with images $\rho$, a rotation of order $4$, and $\sigma$, a
+reflection. Then $A=T_\rho+T_\sigma$. The map $g\mapsto T_g$ is a faithful representation of $G$
+of degree $n$ with character $n$ at $e$ and $0$ elsewhere, so it is equivalent to the regular
+representation. In the irreducible representation of degree $2$,
+$\rho\mapsto\begin{pmatrix}0&-1\\1&0\end{pmatrix}$ and
+$\sigma\mapsto\begin{pmatrix}1&0\\0&-1\end{pmatrix}$, and the sum
+$\begin{pmatrix}1&-1\\1&-1\end{pmatrix}$ is nonzero with square zero. This representation is a
+constituent of the regular representation, so $A$ is not diagonalizable. The proof above uses
+the Cayley--Hamilton theorem over $\C[t]$ and no spectral decomposition.
+\end{remark}
+
+%======================================================================
+\section{The Cayley-walk kernel}\label{sec:bridge}
+%======================================================================
+
+We now use that the designated letters are translations, through~\eqref{eq:T} and~\eqref{eq:A}.
+The definitions and Corollary~\ref{cor:rev}, Lemma~\ref{lem:regroup} and the first assertion of
+Proposition~\ref{prop:support} are stated for an arbitrary function $\omega\colon G\to\N$, with
+$d=\sum_g\omega(g)$ and $A=\sum_g\omega(g)T_g$, that is, $A(x,y)=\omega(x^{-1}y)$. They do not use
+that $\supp\omega$ generates $G$. Lemma~\ref{lem:split} and Definition~\ref{def:chiZ} (the
+polynomial $\chi_Z$ and its coefficients $\kappa_k$) are applied to this matrix $A$, which has
+constant row sums $d$.
+
+\subsection{Walk counts}
+For $k\ge0$ and $g\in G$ let $N_k(g)=A^k(e,g)$ and
+$R_g(t)=\sum_{k\ge0}N_k(g)\,t^k\in\Z[[t]]$. Expanding the power of $A=\sum_g\omega(g)T_g$
+with~\eqref{eq:T} gives
+\begin{equation}\label{eq:Ak}
+A^k=\sum_{g\in G}N'_k(g)\,T_g,\qquad
+N'_k(g)=\sum_{\substack{g_1,\dots,g_k\in G\\ g_1\cdots g_k=g}}\ \prod_{i=1}^k\omega(g_i).
+\end{equation}
+Taking the entry $(e,g)$ shows $N'_k(g)=N_k(g)$, since $T_h(e,g)=1$ exactly for $h=g$. So
+\[
+A^k=\sum_{g}N_k(g)\,T_g,\qquad A^k(x,y)=N_k(x^{-1}y),\qquad\sum_{g\in G}N_k(g)=d^k,
+\]
+the last because $A^k$ has constant row sums $d^k$. The number $N_k(g)$ is the sum of
+$\omega(g_1)\cdots\omega(g_k)$ over the words $(g_1,\dots,g_k)$ over $\supp\omega$ with product
+$g$. In the setting~\eqref{eq:H}, $N_k(g)$ is the number of words $l$ of length $k$ over $D$ with
+$\varphi(l)=g$. In particular
+\begin{equation}\label{eq:Nk-pos}
+N_k(g)>0\iff\text{some word of length $k$ over $\supp\omega$ has product $g$.}
+\end{equation}
+For a nonzero power series $F$ let $\ord F$ be the least exponent with nonzero coefficient.
+Then $\ord(FF')=\ord F+\ord F'$ for nonzero $F,F'\in\Z[[t]]$. Let $\dist(g)\in\N\cup\{\infty\}$
+be the least length of a word over $\supp\omega$ with product $g$. By~\eqref{eq:Nk-pos},
+$R_g=0$ if $\dist(g)=\infty$, and $\ord R_g=\dist(g)$ otherwise.
+
+\subsection{The reversed characteristic polynomial}
+
+\begin{corollary}\label{cor:rev}
+Let $\rev(t)=\sum_{k=0}^{n-1}\kappa_k\,t^{\,n-1-k}$. Then $\det(I-tA)=(1-dt)\,\rev(t)$ in
+$\Z[t]$, and therefore
+\[
+\rev(t)=\det(I-tA)\cdot\sum_{j\ge0}d^jt^j\qquad\text{in }\Z[[t]].
+\]
+\end{corollary}
+\begin{proof}
+By Lemma~\ref{lem:split} with $\Lambda=\C$, $P=A$ and $s=d$, we have $\det(XI-A)=(X-d)\chi_Z(X)$.
+Write $\det(XI-A)=\sum_{k=0}^na_kX^k$. Then $\det(I-tA)=\sum_ka_kt^{n-k}$, because both sides
+are obtained from the homogeneous polynomial $\det(XI-YA)$ in $X,Y$ of degree $n$. Comparing
+coefficients in $\det(XI-A)=(X-d)\chi_Z(X)$ gives $a_k=\kappa_{k-1}-d\,\kappa_k$ for
+$0\le k\le n$, with $\kappa_{-1}=0$ and $\kappa_n=0$. Hence
+\[
+\det(I-tA)=\sum_{k=1}^{n}\kappa_{k-1}t^{n-k}-d\sum_{k=0}^{n-1}\kappa_kt^{n-k}
+=\rev(t)-dt\,\rev(t).
+\] Multiply by $\sum_jd^jt^j$, the inverse of $1-dt$ in
+$\Z[[t]]$.
+\end{proof}
+
+\begin{definition}[The kernel]\label{def:K}
+For $0\le r\le n-1$ and $x=(x_0,\dots,x_r)\in G^{r+1}$,
+\[
+K_r(x)=\co{n-1-r}\ \rev(t)\prod_{i=0}^rR_{x_i}(t)\ \in\Z .
+\]
+By Corollary~\ref{cor:rev} this is the number defined in~\eqref{eq:K}.
+\end{definition}
+
+\subsection{The level-\texorpdfstring{$r$}{r} identity in terms of the kernel}
+
+\begin{lemma}[Regrouping]\label{lem:regroup}
+Let $r\ge0$, let $B_1,\dots,B_r$ be $G\times G$ matrices over $\C$, and let $u\in\C^G$. If
+$r\le n-1$, then
+\[
+\sum_{\bm\in\N^{r+1}}\kappa_{r+|\bm|}\,uA^{m_0}B_1A^{m_1}\cdots B_rA^{m_r}
+=\sum_{x\in G^{r+1}}K_r(x)\,uT_{x_0}B_1T_{x_1}\cdots B_rT_{x_r}.
+\]
+\end{lemma}
+\begin{proof}
+Substitute $A^{m_i}=\sum_{x_i}N_{m_i}(x_i)T_{x_i}$ and exchange the finite sums. The
+coefficient of $uT_{x_0}B_1\cdots B_rT_{x_r}$ is
+$\sum_{\bm}\kappa_{r+|\bm|}\prod_iN_{m_i}(x_i)$. Put $F=\prod_iR_{x_i}$. Then
+$\sum_{|\bm|=q}\prod_iN_{m_i}(x_i)=\co qF$, so the coefficient equals
+$\sum_{k=r}^{n-1}\kappa_k\,\co{k-r}F$. On the other hand,
+\[
+K_r(x)=\co{n-1-r}\rev F=\sum_{k=0}^{n-1}\kappa_k\,\co{(n-1-r)-(n-1-k)}F
+=\sum_{k=r}^{n-1}\kappa_k\,\co{k-r}F .\qedhere
+\]
+\end{proof}
+
+\begin{theorem}[The level-$r$ identity, kernel form]\label{thm:lemmaS-cayley}
+Assume~\eqref{eq:H}. Let $0\le r\le n-1$, let $f$ be a letter and $C$ a finite set of controls.
+With $c_j(t)$ and $M_{j,b}$ as in Section~\ref{sec:lemmaS},
+\[
+\sum_{x\in G^{r+1}}K_r(x)\sum_{(b_1,\dots,b_r)\in C^r}u_f\,T_{x_0}P_{b_1}T_{x_1}P_{b_2}\cdots
+P_{b_r}T_{x_r}
+\;=\;-\sum_{s=1}^r\sum_{j=0}^{n-1}(\co sc_j)\,u_fM_{j,r-s},
+\]
+and this row lies in $L_{r-1}$.
+\end{theorem}
+\begin{proof}
+By Proposition~\ref{prop:lemmaS} the right side equals~\eqref{eq:boxsum} and lies in $L_{r-1}$.
+Lemma~\ref{lem:regroup} with $B_1=\dots=B_r=B$ turns~\eqref{eq:boxsum} into
+$\sum_xK_r(x)\,u_fT_{x_0}BT_{x_1}\cdots BT_{x_r}$. Now expand each factor
+$B=\sum_{b\in C}P_b$.
+\end{proof}
+
+\begin{proposition}[Support of the kernel]\label{prop:support}
+Let $0\le r\le n-1$ and $x\in G^{r+1}$ with $K_r(x)\ne0$. Then there are words $l_0,\dots,l_r$
+over $\supp\omega$ such that $l_i$ has product $x_i$ and $r+\sum_{i=0}^r|l_i|\le n-1$. In the
+setting~\eqref{eq:H} there are words $l_0,\dots,l_r$ over $D$ with $P_{l_i}=T_{x_i}$ and
+$r+\sum_i|l_i|\le n-1$.
+\end{proposition}
+\begin{proof}
+Since $K_r(x)\ne0$, the series $\rev\prod_iR_{x_i}$ has a nonzero coefficient at $t^{n-1-r}$.
+So no $R_{x_i}$ is zero, and $\sum_i\ord R_{x_i}\le\ord\bigl(\rev\prod_iR_{x_i}\bigr)\le n-1-r$.
+Now $\ord R_{x_i}=\dist(x_i)$, and by definition there is a word $l_i$ over $\supp\omega$ of
+length $\dist(x_i)$ with product $x_i$. In the setting~\eqref{eq:H}, choose for each entry of
+$l_i$ a letter of $D$ with that image under $\varphi$, and use~\eqref{eq:T}.
+\end{proof}
+
+So after a word over $D$ is substituted for each $T_{x_i}$, the words that carry a nonzero
+coefficient in Theorem~\ref{thm:lemmaS-cayley} have length at most $n-1$. With the letter $f$
+in front the length is at most $n$. This is the source of the number $n$ in
+Theorem~\ref{thm:B}.
+
+%======================================================================
+\section{Positivity of the kernel}\label{sec:pos}
+%======================================================================
+
+This section proves Theorem~\ref{thm:C}. It concerns only a finite group $G$ of order $n$ and
+a function $\omega\colon G\to\N$, with $d=\sum_g\omega(g)$ and $A(x,y)=\omega(x^{-1}y)$. The
+matrix $A$ has nonnegative entries.
+
+\subsection{Definitions}
+For $V\subseteq G$ let $A_V$ be the matrix with $A_V(x,y)=A(x,y)$ if $x,y\in V$ and
+$A_V(x,y)=0$ otherwise. Put
+\[
+\Delta_V(t)=\det(I-tA_V)\in\Z[t],\qquad W_V=\sum_{j\ge0}A_V^j\,t^j\in\Z[[t]]^{G\times G}.
+\]
+For a finite list $\bh=(h_1,\dots,h_p)$ of elements of $G$ write $|\bh|=p$,
+$R_\bh=\prod_{i=1}^pR_{h_i}$ (so $R_{()}=1$), and $(h,\bh)=(h,h_1,\dots,h_p)$. For $k\ge0$ and
+$x,z\in G$ define the integers
+\[
+\Psi_V(\bh;k)=\co k\,\Delta_V\,R_\bh,\qquad \Psi'_V(x,z;\bh;k)=\co k\,\Delta_V\,W_V(x,z)\,R_\bh .
+\]
+
+\begin{lemma}[Basic facts]\label{lem:basic}
+\begin{alist}
+\item $(I-tA_V)W_V=W_V(I-tA_V)=I$.
+\item All coefficients of $W_V(x,z)$ and of $R_h$ are nonnegative.
+\item If $z\notin V$ and $x\neq z$, then $W_V(x,z)=0$.
+\item $W_G(x,y)=R_{x^{-1}y}$.
+\item $\sum_{h\in G}R_h=\sum_{j\ge0}d^jt^j$.
+\item $\deg \Delta_V\le|V|$, $\Delta_\emptyset=1$ and $\Delta_G=\det(I-tA)$.
+\end{alist}
+\end{lemma}
+\begin{proof}
+(a) $(I-tA_V)\sum_jA_V^jt^j=\sum_jA_V^jt^j-\sum_jA_V^{j+1}t^{j+1}=I$, and likewise on the other
+side. (b) $A_V$ and $A$ have nonnegative entries. (c) The term $j=0$ is $I(x,z)=0$. For
+$j\ge1$, column $z$ of $A_V$ is zero, so column $z$ of $A_V^j=A_V^{j-1}A_V$ is zero. (d) and (e)
+follow from $A^j(x,y)=N_j(x^{-1}y)$ and $\sum_gN_j(g)=d^j$ (Section~\ref{sec:bridge}). (f) In
+the Leibniz expansion of $\det(I-tA_V)$, the entries in a row $x\in V$ have degree at most $1$,
+and those in a row $x\notin V$ are constants. Finally $A_\emptyset=0$ and $A_G=A$.
+\end{proof}
+
+\begin{lemma}\label{lem:KPsi}
+For $0\le r\le n-1$ and $g\in G^{r+1}$,
+\[
+K_r(g)=\sum_{h\in G}\Psi_G\bigl((g_0,\dots,g_r,h);\,n-1-r\bigr).
+\]
+\end{lemma}
+\begin{proof}
+By Corollary~\ref{cor:rev} and Lemma~\ref{lem:basic}(e),(f),
+$\rev=\Delta_G\sum_jd^jt^j=\sum_{h}\Delta_GR_h$. Multiply by $\prod_iR_{g_i}$ and take the coefficient of
+$t^{n-1-r}$.
+\end{proof}
+
+\subsection{Two identities}
+
+\begin{lemma}[Deleting one index]\label{lem:cramer}
+Let $\Lambda$ be a commutative ring, $J$ a finite set, $x\in J$, and let $N,N',W,W'$ be $J\times J$
+matrices over $\Lambda$ with $WN=NW=I$ and $W'N'=I$. Suppose that row $x$ and column $x$ of $N'$ are
+the unit vectors at $x$, and that $N'(i,j)=N(i,j)$ for all $i,j\neq x$. Then for every $z\in J$,
+\[
+\det(N)\,W(x,z)=\det(N')\Bigl(I(x,z)-\sum_{v\neq x}N(x,v)\,W'(v,z)\Bigr).
+\]
+\end{lemma}
+\begin{proof}
+\emph{Step 1: $\det(N)\,W(x,x)=\det N'$.} Let $\adj N$ be the adjugate, so that
+$N\adj N=\det(N)I$. Then $\adj N=WN\adj N=\det(N)\,W$. The entry $(\adj N)(x,x)$ is the
+determinant of the submatrix of $N$ with row $x$ and column $x$ deleted. This submatrix is also
+a submatrix of $N'$. Expanding $\det N'$ along row $x$, which is the unit vector at $x$, shows
+that the determinant of this submatrix equals $\det N'$.
+
+\emph{Step 2.} Column $x$ of $N'$ is the unit vector at $x$, so the entry $(v,x)$ of $W'N'=I$
+gives $W'(v,x)=I(v,x)$. Let $v\ne x$ and $y\neq x$. Since $N(u,y)=N'(u,y)$ for $u\neq x$ and
+$W'(v,x)=0$,
+\[
+(W'N)(v,y)=\sum_{u\ne x}W'(v,u)N'(u,y)+W'(v,x)N(x,y)=(W'N')(v,y)=I(v,y).
+\]
+Here we also used $W'(v,x)N'(x,y)=0$. Define the row
+$\rho=e_x-\sum_{v\neq x}N(x,v)\,W'(v,\cdot)$. Then $\rho(x)=1$, because $W'(v,x)=0$ for
+$v\ne x$. For $y\ne x$,
+\[
+(\rho N)(y)=N(x,y)-\sum_{v\ne x}N(x,v)\,(W'N)(v,y)=N(x,y)-N(x,y)=0 .
+\]
+So $\rho N=\gamma e_x$ with $\gamma=(\rho N)(x)\in\Lambda$. Multiplying by $W$ on the right and using
+$NW=I$ gives $\rho=\gamma\,W(x,\cdot)$. In particular $1=\rho(x)=\gamma\,W(x,x)$.
+
+\emph{Step 3.} By Steps~1 and~2,
+\[
+\det(N)\,W(x,z)=\det(N)\,W(x,z)\cdot\gamma\,W(x,x)=\bigl(\det(N)W(x,x)\bigr)\,\gamma\,W(x,z)
+=\det(N')\,\rho(z). \qedhere
+\]
+\end{proof}
+
+\begin{corollary}[Vertex deletion]\label{cor:deletion}
+For $x\in V$ and $z\in G$,
+\[
+\Delta_V\,W_V(x,z)=\Delta_{V\setminus x}\Bigl(I(x,z)+t\sum_{v\in V\setminus x}A(x,v)\,W_{V\setminus x}(v,z)\Bigr).
+\]
+\end{corollary}
+\begin{proof}
+Apply Lemma~\ref{lem:cramer} with $\Lambda=\Z[[t]]$, $J=G$, $N=I-tA_V$, $N'=I-tA_{V\setminus x}$,
+$W=W_V$ and $W'=W_{V\setminus x}$. The hypotheses on $W,W'$ hold by Lemma~\ref{lem:basic}(a).
+Row and column $x$ of $A_{V\setminus x}$ are zero, so row and column $x$ of $N'$ are unit
+vectors. For $i,j\neq x$, $A_V(i,j)=A_{V\setminus x}(i,j)$. For $v\ne x$, $-N(x,v)=tA_V(x,v)$,
+which is $tA(x,v)$ if $v\in V$ and $0$ otherwise.
+\end{proof}
+
+\begin{lemma}[First exit]\label{lem:firstexit}
+For $x\in V$ and $y\in G$,
+\[
+W_G(x,y)=W_V(x,y)+t\sum_{z\in V}\sum_{u\notin V}A(z,u)\,W_V(x,z)\,W_G(u,y).
+\]
+\end{lemma}
+\begin{proof}
+By Lemma~\ref{lem:basic}(a) and $I-tA_V=(I-tA)+t(A-A_V)$,
+\[
+W_G=W_V(I-tA_V)W_G=W_V(I-tA)W_G+tW_V(A-A_V)W_G=W_V+tW_V(A-A_V)W_G .
+\]
+Take the entry $(x,y)$. It is $W_V(x,y)+t\sum_{z,u}W_V(x,z)(A-A_V)(z,u)W_G(u,y)$. The terms
+with $z\notin V$ vanish by Lemma~\ref{lem:basic}(c), since $x\in V$. For $z\in V$,
+$(A-A_V)(z,u)$ is $0$ if $u\in V$ and $A(z,u)$ if $u\notin V$.
+\end{proof}
+
+Lemma~\ref{lem:cramer} is a form of Cramer's rule, and Corollary~\ref{cor:deletion} and
+Lemma~\ref{lem:firstexit} are last-exit and first-exit decompositions of walks, written with
+determinants. We do not claim that these identities are new, and we know no reference that
+states them in this form. What we use in addition is $W_G(u,y)=R_{u^{-1}y}$
+(Lemma~\ref{lem:basic}(d)): after a walk has left $V$, its remaining part is again one of the
+series $R_h$.
+
+\subsection{The recursions}
+
+\begin{lemma}\label{lem:rec}
+Let $x\in V$, $h,z\in G$, $\bh$ a list and $k\ge0$. Then
+\begin{align}
+\Psi_V((h,\bh);0)&=\Psi'_V(x,xh;\bh;0),\tag{R1}\label{eq:R1}\\
+\Psi_V((h,\bh);k+1)&=\Psi'_V(x,xh;\bh;k+1)+\sum_{y\in V}\sum_{u\notin V}A(y,u)\,
+  \Psi'_V\bigl(x,y;(u^{-1}xh,\bh);k\bigr),\tag{R2}\label{eq:R2}\\
+\Psi'_V(x,z;\bh;0)&=I(x,z)\,\Psi_{V\setminus x}(\bh;0),\tag{R3}\label{eq:R3}\\
+\Psi'_V(x,z;\bh;k+1)&=I(x,z)\,\Psi_{V\setminus x}(\bh;k+1)+\sum_{v\in V\setminus x}A(x,v)\,
+  \Psi'_{V\setminus x}(v,z;\bh;k).\tag{R4}\label{eq:R4}
+\end{align}
+\end{lemma}
+\begin{proof}
+By Lemma~\ref{lem:basic}(d), $R_h=W_G(x,xh)$ and $W_G(u,xh)=R_{u^{-1}xh}$. So
+Lemma~\ref{lem:firstexit} with $y=xh$, multiplied by $\Delta_VR_\bh$, gives
+\[
+\Delta_VR_hR_\bh=\Delta_VW_V(x,xh)R_\bh+t\sum_{y\in V}\sum_{u\notin V}A(y,u)\,\Delta_VW_V(x,y)\,
+R_{u^{-1}xh}R_\bh .
+\]
+The coefficients of $t^0$ and $t^{k+1}$ are \eqref{eq:R1} and \eqref{eq:R2}. Multiply
+Corollary~\ref{cor:deletion} by $R_\bh$ and take the same coefficients to get \eqref{eq:R3} and
+\eqref{eq:R4}.
+\end{proof}
+
+\subsection{Nonnegativity}
+
+\begin{proposition}[Nonnegativity]\label{prop:nonneg}
+Let $V\subseteq G$, let $\bh$ be a list and $k\ge0$.
+\begin{alist}
+\item If $x\in V$, $z\in G$ and $|V|\le k+|\bh|$, then $\Psi'_V(x,z;\bh;k)\ge0$.
+\item If $|V|+1\le k+|\bh|$, then $\Psi_V(\bh;k)\ge0$.
+\end{alist}
+\end{proposition}
+\begin{proof}
+Induction on $|V|$. Assume (a) and (b) for all sets with fewer elements than $V$. We prove (a)
+for $V$ and then (b) for $V$.
+
+(a) Let $x\in V$; then $|V\setminus x|=|V|-1$. If $k=0$, \eqref{eq:R3} gives
+$\Psi'_V(x,z;\bh;0)=I(x,z)\Psi_{V\setminus x}(\bh;0)$, and (b) applies to $V\setminus x$ because
+$|V\setminus x|+1=|V|\le|\bh|$. If $k=k'+1$, use \eqref{eq:R4}. Its first term is nonnegative by
+(b) for $V\setminus x$, since $|V\setminus x|+1=|V|\le k'+1+|\bh|$. In each term of the sum,
+$A(x,v)\ge0$, $v\in V\setminus x$ and $|V\setminus x|=|V|-1\le k'+|\bh|$, so (a) applies to
+$V\setminus x$.
+
+(b) If $\bh=()$, then $k\ge|V|+1>\deg \Delta_V$ by Lemma~\ref{lem:basic}(f), so
+$\Psi_V(();k)=\co k\Delta_V=0$. If $V=\emptyset$, then $\Psi_\emptyset(\bh;k)=\co kR_\bh\ge0$ by
+Lemma~\ref{lem:basic}(b),(f). Otherwise write $\bh=(h,\bh')$ and choose $x\in V$. If $k=0$,
+\eqref{eq:R1} gives $\Psi'_V(x,xh;\bh';0)$, which is nonnegative by (a) for $V$, since
+$|V|\le|\bh|-1=|\bh'|$. If $k=k'+1$, use \eqref{eq:R2}. Its first term is nonnegative by (a),
+since $|V|\le k'+1+|\bh'|$. In each term of the sum, $A(y,u)\ge0$, and (a) applies to
+$\Psi'_V(x,y;(u^{-1}xh,\bh');k')$, since $|V|\le k'+|\bh|$.
+\end{proof}
+
+\begin{corollary}\label{cor:Knonneg}
+$K_r(g)\ge0$ for all $0\le r\le n-1$ and $g\in G^{r+1}$. This is Theorem~\ref{thm:C}(a).
+\end{corollary}
+\begin{proof}
+By Lemma~\ref{lem:KPsi}, $K_r(g)$ is a sum of numbers $\Psi_G(\bh;k)$ with $|\bh|=r+2$ and
+$k=n-1-r$. Then $|G|+1=n+1=k+|\bh|$, so Proposition~\ref{prop:nonneg}(b) applies.
+\end{proof}
+
+The hypotheses of Proposition~\ref{prop:nonneg} can be read as follows. Call
+$k+|\bh|-|V|$ the \emph{excess} of $\Psi_V(\bh;k)$ and $k+|\bh|+1-|V|$ the excess of
+$\Psi'_V(x,z;\bh;k)$. The proposition says that every $\Psi$ or $\Psi'$ of excess at least $1$ is
+nonnegative, and every term on the right of \eqref{eq:R1}--\eqref{eq:R4} has the same excess as
+the left side. The summands of $K_r$ in Lemma~\ref{lem:KPsi} have excess exactly $1$, because of
+the additional factor $R_h$ that comes from $\sum_jd^jt^j$.
+
+\subsection{Lower bounds by single terms}
+
+\begin{lemma}[One-term lower bounds]\label{lem:lower}
+Let $x\in V$, $h,z\in G$, $\bh$ a list and $k\ge0$.
+\begin{enumerate}
+\item[\textup{(L1)}] If $|V|\le k+|\bh|$, then $\Psi'_V(x,xh;\bh;k)\le\Psi_V((h,\bh);k)$.
+\item[\textup{(L2)}] If $y\in V$, $u\notin V$ and $|V|\le k+1+|\bh|$, then
+$A(y,u)\,\Psi'_V(x,y;(u^{-1}xh,\bh);k)\le\Psi_V((h,\bh);k+1)$.
+\item[\textup{(L3)}] If $|V|\le k+|\bh|$, then $\Psi_{V\setminus x}(\bh;k)\le\Psi'_V(x,x;\bh;k)$.
+\item[\textup{(L4)}] If $v\in V\setminus x$ and $|V|\le k+1+|\bh|$, then
+$A(x,v)\,\Psi'_{V\setminus x}(v,z;\bh;k)\le\Psi'_V(x,z;\bh;k+1)$.
+\end{enumerate}
+\end{lemma}
+\begin{proof}
+In each case the left side is one term of a recursion for the right side, and we show that the
+other terms are nonnegative by Proposition~\ref{prop:nonneg}.
+
+(L1) For $k=0$ this is \eqref{eq:R1}, with equality. For $k=k'+1$, the other terms of
+\eqref{eq:R2} are $A(y,u)\,\Psi'_V(x,y;(u^{-1}xh,\bh);k')$ with $y\in V$; here
+$|V|\le k'+(|\bh|+1)$.
+
+(L2) The other terms of \eqref{eq:R2}, for $k+1$, are $\Psi'_V(x,xh;\bh;k+1)$, with
+$|V|\le k+1+|\bh|$, and $A(y',u')\,\Psi'_V(x,y';(u'^{-1}xh,\bh);k)$, with $|V|\le k+(|\bh|+1)$.
+
+(L3) For $k=0$ this is \eqref{eq:R3} with $z=x$, with equality. For $k=k'+1$, the other terms of
+\eqref{eq:R4} with $z=x$ are $A(x,v)\,\Psi'_{V\setminus x}(v,x;\bh;k')$ with
+$v\in V\setminus x$; here $|V\setminus x|=|V|-1\le k'+|\bh|$.
+
+(L4) The other terms of \eqref{eq:R4}, for $k+1$, are $I(x,z)\Psi_{V\setminus x}(\bh;k+1)$, with
+$|V\setminus x|+1=|V|\le k+1+|\bh|$, and $A(x,v')\,\Psi'_{V\setminus x}(v',z;\bh;k)$ with
+$v'\in V\setminus x$, where $|V\setminus x|\le k+|\bh|$.
+\end{proof}
+
+\subsection{Paths}
+Put $\Omega=\supp\omega$. Let $l=(a_1,\dots,a_m)$ be a word over $\Omega$. Its \emph{product} is
+$\pi(l)=a_1\cdots a_m$, and its \emph{weight} is $\omega(l)=\prod_i\omega(a_i)>0$. Its \emph{path
+from} $c\in G$ is the sequence $c_0=c$, $c_1=ca_1$, \dots, $c_m=ca_1\cdots a_m$. Note that
+$A(c_{i-1},c_i)=\omega(a_i)$. The word $l$ is \emph{simple} if the vertices of its path from $c$
+are distinct. This does not depend on $c$, because left multiplication is injective. A factor
+$(a_i,\dots,a_j)$ of a simple word is simple: its path from $c_{i-1}$ is part of the path of
+$l$ from $c$.
+
+\begin{lemma}[Loop erasure]\label{lem:simple}
+For every word $l$ over $\Omega$ there is a simple word $l'$ over $\Omega$ with
+$\pi(l')=\pi(l)$ and $|l'|\le|l|$.
+\end{lemma}
+\begin{proof}
+Let $l'$ be a word of least length over $\Omega$ with product $\pi(l)$. Then $|l'|\le|l|$.
+Suppose the path $c_0,\dots,c_m$ of $l'=(a_1,\dots,a_m)$ from $e$ has $c_i=c_j$ with $i<j$.
+Then $a_{i+1}\cdots a_j=e$, and deleting $a_{i+1},\dots,a_j$ gives a shorter word with the same
+product. So $l'$ is simple.
+\end{proof}
+
+\begin{lemma}[First exit of a path]\label{lem:pathexit}
+Let $c\in V$ and let $l$ be a word over $\Omega$. Then either every vertex of the path of $l$
+from $c$ lies in $V$, or $l=l'\,a\,l''$ with words $l',l''$ and $a\in\Omega$ such that the path
+of $l'$ from $c$ lies in $V$ and $c\,\pi(l')\,a\notin V$.
+\end{lemma}
+\begin{proof}
+If some vertex lies outside $V$, let $c_i$ be the first one. Then $i\ge1$ because $c_0=c\in V$.
+Put $l'=(a_1,\dots,a_{i-1})$, $a=a_i$ and $l''=(a_{i+1},\dots,a_m)$.
+\end{proof}
+
+\begin{lemma}[Following a path]\label{lem:path}
+Let $l=(a_1,\dots,a_m)$ be a simple word over $\Omega$ and $c\in G$. Suppose that the path
+$c_0,\dots,c_m$ of $l$ from $c$ lies in $V$, and let $U=\{c_0,\dots,c_m\}$. If
+$|V|\le k+|\bh|$ and $m\le k$, then
+\[
+\omega(l)\,\Psi_{V\setminus U}(\bh;k-m)\ \le\ \Psi'_V(c,c_m;\bh;k).
+\]
+\end{lemma}
+\begin{proof}
+Induction on $m$, for all $V$, $c$ and $k$. If $m=0$, then $U=\{c\}$, $\omega(l)=1$, and the
+claim is (L3). Let $m\ge1$ and write $k=k'+1$. The word $(a_2,\dots,a_m)$ is simple. Its path
+from $c_1$ is $c_1,\dots,c_m$. This path lies in $V\setminus c$, because the $c_i$ are distinct,
+and its vertex set is $U\setminus c$. The induction hypothesis applies to $V\setminus c$, $c_1$
+and $k'$, since $|V\setminus c|=|V|-1\le k'+|\bh|$ and $m-1\le k'$. As
+$(V\setminus c)\setminus(U\setminus c)=V\setminus U$ and $k'-(m-1)=k-m$, it gives
+\[
+\omega(a_2)\cdots\omega(a_m)\,\Psi_{V\setminus U}(\bh;k-m)\le\Psi'_{V\setminus c}(c_1,c_m;\bh;k').
+\]
+Multiply by $\omega(a_1)=A(c,c_1)\ge0$ and apply (L4) with $x=c$, $v=c_1$ and $z=c_m$. Its
+condition $|V|\le k'+1+|\bh|$ holds.
+\end{proof}
+
+\begin{lemma}[Exit edges]\label{lem:exitedge}
+Suppose that $\Omega$ generates $G$, and let $\emptyset\ne V\subsetneq G$. Then there are
+$y\in V$ and $u\notin V$ with $A(y,u)>0$.
+\end{lemma}
+\begin{proof}
+Suppose not. Since $A(y,ya)=\omega(a)$, we get $Va\subseteq V$ for every $a\in\Omega$. The set
+$H=\{g\in G:Vg\subseteq V\}$ contains $e$ and is closed under products. A nonempty subset of a
+finite group that is closed under products is a subgroup. So $H$ is a subgroup containing
+$\Omega$, hence $H=G$. For $y\in V$ and any $u\in G$ we get $u=y(y^{-1}u)\in V$. So $V=G$, a
+contradiction.
+\end{proof}
+
+\subsection{Strict positivity}
+
+\begin{proposition}\label{prop:engine}
+Suppose that $\Omega$ generates $G$. Let $V\subseteq G$, $k\ge0$ and $p\ge0$, and let
+$l_1,\dots,l_p$ be simple words over $\Omega$ such that
+\begin{enumerate}
+\item[\textup{(I1)}] $k+p=|V|$;
+\item[\textup{(I2)}] $p+\sum_{j=1}^p|l_j|\le|V|$;
+\item[\textup{(I3)}] $p\ge1$ or $V\ne G$.
+\end{enumerate}
+Then there is $h\in G$ with $\Psi_V\bigl((\pi(l_1),\dots,\pi(l_p),h);\,k\bigr)>0$.
+\end{proposition}
+
+Conditions (I1) and (I2) together give $\sum_j|l_j|\le k$.
+
+\begin{proof}
+Induction on $|V|$. Assume the statement for all sets with fewer elements than $V$.
+
+\emph{Case $p=0$.} Then $k=|V|$ by (I1). If $V=\emptyset$, then $k=0$, and
+$\Psi_\emptyset((e);0)=\co0R_e=N_0(e)=1$; take $h=e$. If $V\neq\emptyset$, then $V\ne G$ by (I3).
+Lemma~\ref{lem:exitedge} gives $y\in V$ and $u\notin V$ with $A(y,u)>0$. Write $k=k'+1$, so
+$k'=|V\setminus y|$. The set $V\setminus y$ with $k'$ and $p=0$ satisfies (I1)--(I3). By
+induction there is $h'$ with $\Psi_{V\setminus y}((h');k')>0$. Put $h=y^{-1}uh'$, so that
+$u^{-1}yh=h'$. Then
+\begin{align*}
+0<A(y,u)\,\Psi_{V\setminus y}((h');k')
+&\le A(y,u)\,\Psi'_V(y,y;(h');k') &&\text{by (L3) with }x=y,\\
+&\le \Psi_V((h);k'+1) &&\text{by (L2) with }x=y,\ \bh=().
+\end{align*}
+The conditions of (L3) and (L2) both read $|V|\le k'+1$.
+
+\emph{Case $p\ge1$.} Put $l=l_1$. Since $|V|=k+p\ge1$ we can choose $x\in V$. Apply
+Lemma~\ref{lem:pathexit} to $l$ and $c=x$.
+
+\emph{(i) The path of $l$ from $x$ lies in $V$.} Let $U$ be its vertex set. Then
+$|U|=|l|+1$, because $l$ is simple. Put $V'=V\setminus U$, so $|V'|=|V|-|l|-1$. Recall
+$|l|\le k$. The set $V'$, the number $k-|l|$ and the words $l_2,\dots,l_p$ satisfy the
+hypotheses:
+\begin{itemize}
+\item (I1): $(k-|l|)+(p-1)=|V|-|l|-1=|V'|$;
+\item (I2): $(p-1)+\sum_{j\ge2}|l_j|=p+\sum_{j\ge1}|l_j|-|l|-1\le|V|-|l|-1=|V'|$;
+\item (I3): $V'\ne G$, since $x\notin V'$.
+\end{itemize}
+By induction there is $h$ with $\Psi_{V'}(\bh;k-|l|)>0$, where
+$\bh=(\pi(l_2),\dots,\pi(l_p),h)$ and $|\bh|=p$. Then
+\begin{align*}
+0<\omega(l)\,\Psi_{V'}(\bh;k-|l|)
+&\le\Psi'_V(x,x\pi(l);\bh;k) &&\text{by Lemma~\ref{lem:path}},\\
+&\le\Psi_V((\pi(l),\bh);k) &&\text{by (L1)}.
+\end{align*}
+The conditions are $|V|\le k+p$ and $|l|\le k$ for Lemma~\ref{lem:path}, and $|V|\le k+p$ for
+(L1). They hold by (I1).
+
+\emph{(ii) The path of $l$ from $x$ leaves $V$.} Then $l=l'\,a\,l''$, the path of $l'$ from
+$x$ lies in $V$, and with $y=x\pi(l')\in V$ we have $u=ya\notin V$. Let $U$ be the vertex set of
+the path of $l'$ from $x$, so $|U|=|l'|+1$, and put $V'=V\setminus U$. Since
+$|l'|+1+|l''|=|l|\le k$, we can write $k=k'+1$ with $|l'|\le k'$. The words $l'$ and $l''$ are
+simple, as factors of $l$. The set $V'$, the number $k'-|l'|$ and the $p$ words
+$l'',l_2,\dots,l_p$ satisfy the hypotheses:
+\begin{itemize}
+\item (I1): $(k'-|l'|)+p=k+p-1-|l'|=|V|-|l'|-1=|V'|$;
+\item (I2): $p+|l''|+\sum_{j\ge2}|l_j|=p+\sum_{j\ge1}|l_j|-|l'|-1\le|V|-|l'|-1=|V'|$;
+\item (I3): $p\ge1$.
+\end{itemize}
+By induction there is $h$ with $\Psi_{V'}(\bh;k'-|l'|)>0$, where
+$\bh=(\pi(l''),\pi(l_2),\dots,\pi(l_p),h)$ and $|\bh|=p+1$. Put
+$\bh^-=(\pi(l_2),\dots,\pi(l_p),h)$, so $\bh=(\pi(l''),\bh^-)$. We have
+$u^{-1}x\pi(l)=(x\pi(l')a)^{-1}x\pi(l')a\pi(l'')=\pi(l'')$ and $\omega(a)=A(y,u)>0$. Hence
+\begin{align*}
+0<\omega(a)\,\omega(l')\,\Psi_{V'}(\bh;k'-|l'|)
+&\le A(y,u)\,\Psi'_V(x,y;\bh;k') &&\text{by Lemma~\ref{lem:path}},\\
+&=A(y,u)\,\Psi'_V\bigl(x,y;(u^{-1}x\pi(l),\bh^-);k'\bigr)\\
+&\le\Psi_V\bigl((\pi(l),\bh^-);k'+1\bigr) &&\text{by (L2)}.
+\end{align*}
+Lemma~\ref{lem:path} is applied to $l'$ from $x$ with the list $\bh$; its conditions are
+$|V|\le k'+p+1$ and $|l'|\le k'$. (L2) is applied with $h=\pi(l)$ and the list $\bh^-$ of
+length $p$; its condition is $|V|\le k'+1+p$. Both hold by (I1), since $k'+1+p=|V|$.
+
+In both cases $h$ is as required, because $(\pi(l),\bh^-)=(\pi(l_1),\dots,\pi(l_p),h)$ in case
+(ii) and $(\pi(l),\bh)=(\pi(l_1),\dots,\pi(l_p),h)$ in case (i).
+\end{proof}
+
+\begin{theorem}[Strict positivity]\label{thm:Kpos}
+Suppose that $\supp\omega$ generates $G$. Let $0\le r\le n-1$ and let $l_0,\dots,l_r$ be words
+over $\supp\omega$ with $r+\sum_{i=0}^r|l_i|\le n-1$. Then $K_r(\pi(l_0),\dots,\pi(l_r))>0$.
+\end{theorem}
+\begin{proof}
+By Lemma~\ref{lem:simple} we may assume that the $l_i$ are simple. Apply
+Proposition~\ref{prop:engine} with $V=G$, $p=r+1$, the words $l_0,\dots,l_r$, and $k=n-1-r$.
+(I1) holds since $k+(r+1)=n$, (I2) since $(r+1)+\sum_i|l_i|\le n$, and (I3) since $p\ge1$. We
+obtain $h$ with $\Psi_G((\pi(l_0),\dots,\pi(l_r),h);n-1-r)>0$. This is one of the summands in
+Lemma~\ref{lem:KPsi}, and the other summands are nonnegative by
+Proposition~\ref{prop:nonneg}(b).
+\end{proof}
+
+\begin{proof}[Proof of Theorem~\ref{thm:C}]
+Part (a) is Corollary~\ref{cor:Knonneg}, part (b) is the first assertion of
+Proposition~\ref{prop:support}, and part (c) is Theorem~\ref{thm:Kpos}.
+\end{proof}
+
+\subsection{Examples}
+
+\begin{example}[The cyclic group with one generator]\label{ex:dubuc}
+Let $G=\Z/n$, written additively, and let $\omega$ be the indicator of $1$. Then
+$\det(I-tA)=1-t^n$, $d=1$, $\rev=1+t+\dots+t^{n-1}$, and $R_g=t^g/(1-t^n)$ for
+$g\in\{0,\dots,n-1\}$. Hence, with the $g_i$ taken in $\{0,\dots,n-1\}$,
+\[
+K_r(g)=\co{n-1-r}\ \frac{t^{g_0+\dots+g_r}}{(1-t)(1-t^n)^{r}}
+=\begin{cases}1&\text{if }g_0+\dots+g_r\le n-1-r,\\0&\text{otherwise,}\end{cases}
+\]
+because $(1-t^n)^{-r}$ has no terms of positive degree below $n$. In the setting~\eqref{eq:H}
+with $D=\{c\}$ and $\varphi(c)=1$, the left side of Theorem~\ref{thm:lemmaS-cayley} is therefore
+the sum of the rows $u_fP_w$ over the words
+$w=c^{t_0}b_1c^{t_1}\cdots b_rc^{t_r}$ with $b_i\in C$ and $t_0+\dots+t_r\le n-1-r$. These are
+the words used in the proof of~\cite[Proposition~4.6]{Dubuc}.
+\end{example}
+
+\begin{example}[$S_3$ with two transpositions]\label{ex:S3}
+Let $G=S_3$ and let $\omega$ be the indicator of two transpositions. The Cayley graph is a cycle
+of length $6$. The eigenvalues of $A$ are $2,1,1,-1,-1,-2$, so
+\[
+\rev=\frac{\det(I-tA)}{1-2t}=(1-t)^2(1+t)^2(1+2t)=1+2t-2t^2-4t^3+t^4+2t^5 ,
+\]
+which has negative coefficients. Counting walks on the cycle gives $R_e=1+2t^2+6t^4+\cdots$,
+$R_g=t+3t^3+\cdots$ if $\dist(g)=1$, $R_g=t^2+5t^4+\cdots$ if $\dist(g)=2$, and
+$R_g=2t^3+\cdots$ for the element with $\dist(g)=3$. For $r=1$ the relevant coefficient is that
+of $t^4$. For instance $R_e^2=1+4t^2+16t^4+\cdots$ and
+$K_1(e,e)=16-2\cdot4+1=9$. Evaluating~\eqref{eq:K} in the same way for all pairs gives the
+following values of $K_1(g_0,g_1)$, which depend only on $(\dist(g_0),\dist(g_1))$.
+\[
+\begin{array}{c|cccc}
+\dist(g_0)\backslash\dist(g_1)&0&1&2&3\\\hline
+0&9&6&5&4\\
+1&6&4&2&2\\
+2&5&2&1&0\\
+3&4&2&0&0
+\end{array}
+\]
+The value is positive exactly when $\dist(g_0)+\dist(g_1)\le4=n-1-r$, in accordance with
+Theorem~\ref{thm:C}. (The table is a direct evaluation of the definition. It is an
+illustration, is not used in any proof, and is not part of the formalization.)
+\end{example}
+
+%======================================================================
+\section{The extension theorem}\label{sec:ext}
+%======================================================================
+
+We assume~\eqref{eq:H} and use the notation of Section~\ref{sec:setup}. Fix $S\subseteq G$ and
+write $\mu=\mu_S$.
+
+\begin{lemma}[Factorization of words]\label{lem:factor}
+Every word $w$ with $\ctrl(w)=r$ has a unique factorization
+$w=l_0\,b_1\,l_1\,b_2\cdots b_r\,l_r$ with words $l_i$ over $D$ and controls $b_i$. For any words
+$l_0,\dots,l_r$ over $D$ and controls $b_1,\dots,b_r$, the word $w=l_0b_1l_1\cdots b_rl_r$
+satisfies
+\[
+\ctrl(w)=r,\qquad|w|=r+\sum_{i=0}^r|l_i|,\qquad
+P_w=T_{\varphi(l_0)}P_{b_1}T_{\varphi(l_1)}\cdots P_{b_r}T_{\varphi(l_r)} .
+\]
+\end{lemma}
+\begin{proof}
+Cut $w$ at its controls. The formula for $P_w$ follows from~\eqref{eq:T}.
+\end{proof}
+
+\begin{definition}\label{def:orth}
+For $r\ge0$ let $\Orth(r)$ be the statement: $\mu(fw)=\mu(w)$ for every letter $f$ and every
+word $w$ with $\ctrl(w)\le r$.
+\end{definition}
+
+By Lemma~\ref{lem:pairing} and the linearity of the pairing, $\Orth(r)$ holds if and only if
+$\pr vS=0$ for all $v\in L_r$.
+
+\begin{lemma}[Lower levels]\label{lem:lower-levels}
+Let $r\ge0$ and suppose that $\Orth(r')$ holds for all $r'<r$. Then
+\begin{alist}
+\item $\mu(w)=|S|$ for every word $w$ with $\ctrl(w)\le r$;
+\item $\pr vS=0$ for every $v\in L_{r-1}$.
+\end{alist}
+\end{lemma}
+\begin{proof}
+(a) Induction on $|w|$. We have $\mu(\varepsilon)=|S|$. Let $w=bw'$ with a letter $b$. If
+$b\in D$, then $b$ acts bijectively, $\mu(bw')=\mu(w')$ by Lemma~\ref{lem:perm}, and
+$\ctrl(w')=\ctrl(w)\le r$. If $b\notin D$, then $\ctrl(w')=\ctrl(w)-1<r$, and
+$\Orth(\ctrl(w'))$ gives $\mu(bw')=\mu(w')$. In both cases $\mu(w')=|S|$ by induction.
+
+(b) For $r=0$ this is trivial since $L_{-1}=0$. For $r\ge1$ it is $\Orth(r-1)$, by the remark
+after Definition~\ref{def:orth}.
+\end{proof}
+
+Consider the following hypothesis on $S$:
+\begin{equation}\tag{NE}\label{eq:NE}
+\mu(v)\le|S|\quad\text{for every word $v$ with }|v|\le n.
+\end{equation}
+
+\begin{lemma}[Short words]\label{lem:short}
+Assume~\eqref{eq:NE} and $\Orth(r')$ for all $r'<r$. Let $f$ be a letter and $w$ a word with
+$\ctrl(w)=r$ and $|w|\le n-2$. Then $\mu(fw)=\mu(w)$.
+\end{lemma}
+\begin{proof}
+Write $w=l_0b_1l_1\cdots b_rl_r$ as in Lemma~\ref{lem:factor} and put $x_i=\varphi(l_i)$,
+$x=(x_0,\dots,x_r)$. Then $r\le|w|\le n-2$. Let $C=\{b_1,\dots,b_r\}$ be the set of controls
+that occur in $w$; it is empty if $r=0$. For $y\in G^{r+1}$ and $\beta=(\beta_1,\dots,\beta_r)\in
+C^r$ put
+\[
+p(y,\beta)=\pr{u_f\,T_{y_0}P_{\beta_1}T_{y_1}\cdots P_{\beta_r}T_{y_r}}{S}.
+\]
+
+\emph{The identity.} Apply Theorem~\ref{thm:lemmaS-cayley} with this $C$. The row on its right
+side lies in $L_{r-1}$, so its pairing with $S$ is $0$ by Lemma~\ref{lem:lower-levels}(b). Hence
+\begin{equation}\label{eq:sumzero}
+\sum_{y\in G^{r+1}}\ \sum_{\beta\in C^r}K_r(y)\,p(y,\beta)=0 .
+\end{equation}
+
+\emph{Every term is nonpositive.} Let $y\in G^{r+1}$ and $\beta\in C^r$. If $K_r(y)=0$ the term
+is $0$. Let $K_r(y)\ne0$. Then $K_r(y)>0$ by Corollary~\ref{cor:Knonneg}. By
+Proposition~\ref{prop:support} there are words $l'_i$ over $D$ with $P_{l'_i}=T_{y_i}$ and
+$r+\sum_i|l'_i|\le n-1$. Let $w'=l'_0\beta_1l'_1\cdots\beta_rl'_r$. By
+Lemma~\ref{lem:factor}, $|w'|\le n-1$, $\ctrl(w')=r$ and
+$P_{w'}=T_{y_0}P_{\beta_1}\cdots T_{y_r}$. So $p(y,\beta)=\mu(fw')-\mu(w')$ by
+Lemma~\ref{lem:pairing}. Here $\mu(w')=|S|$ by Lemma~\ref{lem:lower-levels}(a), and
+$\mu(fw')\le|S|$ by~\eqref{eq:NE}, since $|fw'|\le n$. So $p(y,\beta)\le0$ and
+$K_r(y)\,p(y,\beta)\le0$.
+
+\emph{Conclusion.} By~\eqref{eq:sumzero} all terms are $0$. So $p(y,\beta)=0$ whenever
+$K_r(y)>0$. Take $y=x$ and $\beta=(b_1,\dots,b_r)$. For each $i$, the sequence of the
+$\varphi$-images of the letters of $l_i$ is a word over $\supp\omega=\varphi(D)$ with product
+$x_i$ and length $|l_i|$, and $r+\sum_i|l_i|=|w|\le n-1$. By Theorem~\ref{thm:Kpos},
+$K_r(x)>0$. Therefore $0=p(x,\beta)=\pr{u_fP_w}S=\mu(fw)-\mu(w)$, by Lemmas~\ref{lem:factor}
+and~\ref{lem:pairing}.
+\end{proof}
+
+The second and third steps are the sign argument of~\cite{Dubuc} and \cite[Lemma~3.1]{St}. The proof works for
+$|w|\le n-1$. We state the lemma for $|w|\le n-2$ because the formal proof does so; the words of
+length $n-1$ are covered by the next lemma.
+
+\begin{lemma}[Long words]\label{lem:long}
+Let $f$ be a letter and $w$ a word with $|w|\ge n-1$. Suppose that $\pr{u_fP_{w'}}S=0$ for
+every word $w'$ with $\ctrl(w')\le\ctrl(w)$ and $|w'|<|w|$. Then $\pr{u_fP_w}S=0$.
+\end{lemma}
+\begin{proof}
+Let $m=|w|$. For $0\le i\le m$ let $w_{<i}$ be the prefix of $w$ of length $i$ and $w_{\ge i}$
+the complementary suffix, so $w=w_{<i}w_{\ge i}$. The $m+1\ge n$ rows $z_i=u_fP_{w_{<i}}$ lie
+in $Z$, which has dimension $n-1$. So there are $\lambda_0,\dots,\lambda_m\in\C$, not all zero,
+with $\sum_i\lambda_iz_i=0$. Let $q$ be the largest index with $\lambda_q\ne0$. Then
+$z_q=-\sum_{i<q}(\lambda_i/\lambda_q)z_i$, and
+\[
+u_fP_w=z_qP_{w_{\ge q}}=-\sum_{i<q}\frac{\lambda_i}{\lambda_q}\,u_fP_{w_{<i}w_{\ge q}} .
+\]
+For $i<q$ the word $w_{<i}w_{\ge q}$ is obtained from $w$ by deleting $q-i\ge1$ consecutive
+letters. So it is shorter than $w$ and has at most $\ctrl(w)$ controls. Pairing with $S$ gives
+$0$ by hypothesis. (If $q=0$ the sum is empty and $u_fP_w=0$.)
+\end{proof}
+
+\begin{proposition}[One level]\label{prop:level}
+Assume~\eqref{eq:NE} and $\Orth(r')$ for all $r'<r$. Then $\Orth(r)$ holds.
+\end{proposition}
+\begin{proof}
+We show $\pr{u_fP_w}S=0$ for all letters $f$ and all words $w$ with $\ctrl(w)\le r$, by
+induction on $|w|$; the claim then follows from Lemma~\ref{lem:pairing}. Assume the statement
+for all shorter words with at most $r$ controls. If $\ctrl(w)<r$, use $\Orth(\ctrl(w))$. If
+$\ctrl(w)=r$ and $|w|\le n-2$, use Lemma~\ref{lem:short}. If $\ctrl(w)=r$ and $|w|\ge n-1$, use
+Lemma~\ref{lem:long}; its hypothesis concerns shorter words with at most $r$ controls.
+\end{proof}
+
+\begin{proof}[Proof of Theorem~\ref{thm:B}]
+Let $\emptyset\ne S\subsetneq G$ and suppose that no word of length at most $n$ extends $S$.
+This is~\eqref{eq:NE}. By induction on $r$ and Proposition~\ref{prop:level}, $\Orth(r)$ holds
+for every $r\ge0$; for $r=0$ the hypothesis of the proposition is empty. So $\mu(fw)=\mu(w)$ for
+all letters $f$ and words $w$, and by induction on the length, $\mu(w)=\mu(\varepsilon)=|S|$ for
+every word $w$. Let $w_0$ be a reset word and $G\cdot w_0=\{q_0\}$. Then $S\cdot w_0^{-1}$ is $G$
+if $q_0\in S$ and $\emptyset$ otherwise. So $|S|=\mu(w_0)\in\{0,n\}$, which contradicts
+$0<|S|<n$.
+\end{proof}
+
+%======================================================================
+\section{The reset bound}\label{sec:reset}
+%======================================================================
+
+The following proposition is well known; see \cite[Section~2]{Dubuc}, \cite[Section~3]{St},
+\cite[Proposition~1.5]{Zhu}, and \cite[Proposition~1]{VolkovList} with the references given
+there. We include a
+proof.
+
+\begin{proposition}[Extension method]\label{prop:extmethod}
+Let $\mathcal A=(Q,\Sigma)$ be a synchronizing automaton with $n\ge2$ states and let $m\ge0$.
+Suppose that every nonempty proper subset of $Q$ is extended by a word of length at most $m$.
+Then $\mathcal A$ has a reset word of length at most $1+(n-2)m$.
+\end{proposition}
+\begin{proof}
+\emph{Claim.} For every nonempty $P\subseteq Q$ there is a word $u$ with $Q\cdot u\subseteq P$
+and $|u|\le(n-|P|)m$. We use induction on $n-|P|$. If $P=Q$, take $u=\varepsilon$. Otherwise
+some word $v$ with $|v|\le m$ extends $P$. Put $P'=P\cdot v^{-1}$. Then $|P'|>|P|$, and by
+induction there is $u'$ with $Q\cdot u'\subseteq P'$ and $|u'|\le(n-|P'|)m\le(n-|P|-1)m$. Put
+$u=u'v$. Then $Q\cdot u\subseteq P'\cdot v\subseteq P$ and $|u|\le(n-|P|)m$.
+
+Some letter $a$ is not injective on $Q$. Otherwise every word acts injectively, and no word is
+a reset word, since $n\ge2$. Choose $q_1\ne q_2$ with $q_1\cdot a=q_2\cdot a$ and let
+$P=\{q:q\cdot a=q_1\cdot a\}$, so $|P|\ge2$. The claim gives $u$ with $Q\cdot u\subseteq P$ and
+$|u|\le(n-2)m$. Then $Q\cdot ua=\{q_1\cdot a\}$, and $|ua|\le1+(n-2)m$.
+\end{proof}
+
+\begin{corollary}\label{cor:reset}
+Under the hypotheses of Theorem~\ref{thm:B}, $\mathcal A$ has a reset word of length at most
+$(n-1)^2$.
+\end{corollary}
+\begin{proof}
+If $n=1$ the empty word is a reset word. Let $n\ge2$. By Theorem~\ref{thm:B} and
+Proposition~\ref{prop:extmethod} with $m=n$ there is a reset word of length at most
+$1+(n-2)n=(n-1)^2$.
+\end{proof}
+
+\begin{proof}[Proof of Theorem~\ref{thm:A}]
+For each $g\in\Gamma$ choose a letter $c_g$ that acts by $x\mapsto xg$. Let
+$D=\{c_g:g\in\Gamma\}$ and $\varphi(c_g)=g$. The set $D$ is finite because $G$ is finite. The map
+$\varphi$ is well defined: if $c_g=c_{g'}$, then $g=e\cdot c_g=e\cdot c_{g'}=g'$. Now
+\eqref{eq:H} holds, since $\varphi(D)=\Gamma$ generates $G$. Apply Corollary~\ref{cor:reset}.
+\end{proof}
+
+The same choice of $D$ and $\varphi$ shows that the conclusion of Theorem~\ref{thm:B} holds under
+the hypotheses of Theorem~\ref{thm:A}.
+
+\begin{remark}[Sharpness]\label{rem:sharp}
+Let $n\ge2$. The \v{C}ern\'y automaton $\mathcal C_n$ has state set $\Z/n$ and two letters: $b$
+acts by $x\mapsto x+1$, and $a$ maps $0$ to $1$ and fixes the other states. It is synchronizing,
+and its shortest reset word has length $(n-1)^2$~\cite{Cerny}; we quote this
+from~\cite[Section~1.2]{VolkovList}. It satisfies the hypotheses of Theorem~\ref{thm:A} with
+$G=\Z/n$ and $\Gamma=\{1\}$. So for every cyclic group the bound $(n-1)^2$ of
+Theorem~\ref{thm:A} is attained. For $n\ge3$
+the number $n$ in Theorem~\ref{thm:B} cannot be replaced by $n-1$ for $G=\Z/n$:
+Proposition~\ref{prop:extmethod} with $m=n-1$ would give a reset word of $\mathcal C_n$ of length
+$1+(n-2)(n-1)<(n-1)^2$. We make no claim about sharpness for non-cyclic groups
+(Question~\ref{q:sharp}).
+\end{remark}
+
+\begin{remark}[Degenerate cases]\label{rem:degenerate}
+For $n=1$ there are no nonempty proper subsets, the empty word is a reset word, and
+$\Gamma=\emptyset$ and $D=\emptyset$ are allowed. For $n=2$ the bound is $1$. Theorem~\ref{thm:B}
+includes sets $S$ with one element. No hypothesis on $\Sigma$ beyond~\eqref{eq:H} is made; in
+particular $\Sigma$ may be infinite, and the automaton need not be given as strongly connected.
+(It is strongly connected, because the translations by $\varphi(D)$ generate a transitive
+group.) If all letters act bijectively and $n\ge2$, the automaton is not synchronizing and the
+theorems do not apply.
+\end{remark}
+
+%======================================================================
+\section{Formalization}\label{sec:lean}
+%======================================================================
+
+\begingroup\raggedright
+The results of this paper are formalized in Lean~4 (toolchain
+\texttt{leanprover/lean4:v4.36.0}) with Mathlib (tag \texttt{v4.36.0}, commit
+\texttt{fc4f59e577feb1a4956671bc04ac18aaaf8cd842}). The development contains no \texttt{sorry}.
+It is published at \url{https://github.com/empath-nirvana/cerny-regular-clusters}, release tag
+\texttt{v1.0}, as part of the library \texttt{Cerny}, with the files for this paper in the
+directory \texttt{Cerny/Group/}. Declarations are cited by name; file locations are given only
+in Table~\ref{tab:lean}. Names that begin with \texttt{GroupDubuc}, \texttt{GroupDubucCH},
+\texttt{CayleyWalk} or \texttt{AbstractExtension} are relative to the namespace
+\texttt{Cerny.Multiscale}; for example, \texttt{GroupDubucCH.extension\_CH} is
+\texttt{Cerny.Multiscale.GroupDubucCH.extension\_CH}. Other names are given in full. The
+automaton definitions used (synchronizing word, preimage of a set, letter and word matrices) are
+in the files \texttt{Cerny/DFA.lean}, \texttt{Cerny/DFA/Matrix.lean} and
+\texttt{Cerny/DFA/Classes.lean}, in the namespace \texttt{DFA}. The repository also contains the
+files \texttt{Challenge.lean} and \texttt{Solution.lean} in the format of the Palomar registry:
+\texttt{Challenge.lean} states Theorem~\ref{thm:A}, as \texttt{RegularClusterCerny.finite\_group\_cerny}, with
+definitions that use Mathlib only, and \texttt{Solution.lean} proves it from
+\texttt{GroupDubucCH.cerny\_of\_translations\_CH}.
+The Lean command \texttt{\#print axioms}, applied to a declaration in a file that imports the
+development, reports that each of the declarations
+\texttt{GroupDubucCH.cerny\_of\_translations\_CH}, \texttt{GroupDubucCH.reset\_bound\_CH},
+\texttt{GroupDubucCH.extension\_CH}, \texttt{CayleyWalk.K\_nonneg}, \texttt{CayleyWalk.K\_pos}
+and \texttt{CayleyWalk.exists\_words\_of\_KN\_ne\_zero} depends only on the axioms
+\texttt{propext}, \texttt{Classical.choice} and \texttt{Quot.sound}.
+
+\subsection{Statements}
+An automaton is a term \texttt{M} of Mathlib's type \texttt{DFA}~$\alpha$~$\sigma$; only its
+transition function \texttt{M.step} is used. The alphabet $\alpha$ is an arbitrary type. Words are
+lists, read from the left, and $q\cdot w$ is \texttt{M.evalFrom q w}. The set $S\cdot w^{-1}$ is
+\texttt{M.wordPreimage w S}. The three main statements are as follows, for a finite group
+\texttt{G} with $n=$ \texttt{Fintype.card G}.
+\begin{itemize}
+\item Theorem~\ref{thm:A} is \texttt{GroupDubucCH.cerny\_of\_translations\_CH}: if \texttt{M} is
+synchronizing, $\Gamma$ is a set in \texttt{G} whose subgroup closure is \texttt{G}, and for
+every $g\in\Gamma$ there is a letter $c$ with \texttt{M.step x c = x * g} for all \texttt{x},
+then there is a word \texttt{w} such that \texttt{M.evalFrom q w} does not depend on \texttt{q}
+and \texttt{w.length} $\le(n-1)^2$.
+\item Theorem~\ref{thm:B} is \texttt{GroupDubucCH.extension\_CH}: for a finite set \texttt{Dl} of letters and
+a map $\varphi$ from letters to \texttt{G} such that \texttt{M.step x a = x *} $\varphi$
+\texttt{a} for all \texttt{a} in \texttt{Dl} and all \texttt{x}, and such that the image of
+\texttt{Dl} under $\varphi$ generates \texttt{G}: if \texttt{M} is synchronizing and \texttt{S}
+is nonempty and not the whole of \texttt{G}, there is a word \texttt{w} of length at most $n$
+whose preimage of \texttt{S} has more elements than \texttt{S}.
+\item Theorem~\ref{thm:C}: the kernel is \texttt{CayleyWalk.K}, defined by~\eqref{eq:K} for a
+function $\omega\colon\texttt{G}\to\N$ and all $r\ge0$, with $n-1-r$ replaced by $0$ if
+$r\ge n$. Part (a) is \texttt{CayleyWalk.K\_nonneg} and part (c) is \texttt{CayleyWalk.K\_pos}. Part (b) is
+\texttt{CayleyWalk.exists\_words\_of\_KN\_ne\_zero}, stated for the coefficient of an arbitrary power
+$t^N$, together with \texttt{CayleyWalk.KN\_top}, which identifies the case $N=n-1-r$ with
+\texttt{CayleyWalk.K}. The statement of part (a) in Lean has no restriction on $r$; the paper
+states it for $r\le n-1$ only.
+\end{itemize}
+The remaining statements correspond as shown in Table~\ref{tab:lean}. In Lean the filtration is
+indexed by \texttt{GroupDubuc.genD}~$j=L_{j-1}$, and $\Orth(r)$ is \texttt{GroupDubuc.OrthD}. The matrix $\red P$ is
+taken with $o=e$. The proofs in Sections~\ref{sec:setup}--\ref{sec:reset} follow the formal
+proofs, with these differences in presentation.
+\begin{itemize}
+\item Lemma~\ref{lem:pencil}(b),(c), the formula~\eqref{eq:boxsum}, Lemma~\ref{lem:regroup},
+Corollary~\ref{cor:rev} and Theorem~\ref{thm:lemmaS-cayley} are not separate declarations.
+Lean proves the expansion
+$vM_{j,r}=\sum_x\bigl(\co j\,t^r\prod_iR_{x_i}\bigr)\,vT_{x_0}BT_{x_1}\cdots BT_{x_r}$
+directly by induction on $j$ from Lemma~\ref{lem:pencil}(a) (\texttt{GroupDubucCH.cM\_expand}), and identifies
+$\sum_j\kappa_j\,\co j\,t^r\prod_iR_{x_i}$ with $K_r(x)$ (\texttt{GroupDubucCH.K\_cast\_red}). The identity
+\eqref{eq:sumzero} is assembled inside the proof of \texttt{GroupDubucCH.mu\_eq\_of\_short\_CH}.
+\item In Lemma~\ref{lem:cramer}, Lean proves Step~1 by row operations.
+Lemma~\ref{lem:simple} is proved in Lean by an explicit induction that removes loops.
+\item Theorem~\ref{thm:B} under the hypotheses of Theorem~\ref{thm:A} (the sentence after the
+proof of Theorem~\ref{thm:A}) is not a separate declaration; the choice of $D$ and $\varphi$ is
+made inside the proof of \texttt{GroupDubucCH.cerny\_of\_translations\_CH}.
+\item The following statements of the paper have no Lean counterpart; their proofs are given in
+full above. The paragraph after Lemma~\ref{lem:coords} (the basis of $Z_\Lambda$) and the assertion
+in Definition~\ref{def:chiZ} that $\chi_Z$ is the characteristic polynomial of $v\mapsto vA$ on
+$Z$: in the formal proof of this paper $\chi_Z$ is $\det(XI-\red A)$ and nothing else is used.
+The converse direction of the remark after Definition~\ref{def:orth}. The sentence after
+Lemma~\ref{lem:short} on words of length $n-1$. The statement of Theorem~\ref{thm:C} in terms
+of $\dist$ after the theorem: Lean has no function $\dist$ and states the criterion by the
+existence of words.
+\item Lemma~\ref{lem:factor} is stated in Lean in a weaker form, which is all that is used: the
+letters $b_i$ are not required to be controls, and the conclusion is $\ctrl(w)\le r$.
+Lemma~\ref{lem:pencil}(a),(d),(e) hold in Lean for any finite set $C$ of letters.
+\end{itemize}
+
+\par\endgroup
+
+\subsection{What is not formalized}
+No remark, example or question of this paper is formalized: Remarks~\ref{rem:level0},
+\ref{rem:whyZ}, \ref{rem:nondiag}, \ref{rem:sharp}, \ref{rem:degenerate}, \ref{rem:average}
+and~\ref{rem:nonregular}, Examples~\ref{ex:dubuc} and~\ref{ex:S3}, and the questions of
+Section~\ref{sec:remarks}. In
+particular the lower bound for the \v{C}ern\'y automata, which is quoted from the literature, is
+not formalized. The correspondence between Definition~\ref{def:cerny-group} and the hypotheses
+of Theorem~\ref{thm:A} is discussed in Section~\ref{sec:intro} and is not a formal statement.
+
+\subsection{A second formal proof}\label{sec:second}
+\begingroup\raggedright
+The development contains a second proof of Theorems~\ref{thm:A} and~\ref{thm:B}, with the same
+statements (\texttt{GroupDubuc.cerny\_of\_translations}, \texttt{GroupDubuc.reset\_bound},
+\texttt{GroupDubuc.extension}). It differs from the proof given here only in the proof of the
+level-$r$ identity. Instead of Proposition~\ref{prop:lemmaS} it fixes a sequence of controls
+$b_1,b_2,\dots$ and proves that the row
+$\sum_{\bm\in\N^{r+1}}\kappa_{r+|\bm|}\,u_fA^{m_0}P_{b_1}A^{m_1}\cdots P_{b_r}A^{m_r}$ lies in
+$L_{r-1}$ (\texttt{GroupDubuc.lemmaS\_group}). The proof factors $\chi_Z$ along the flag
+$L_0\subseteq L_1\subseteq\dots\subseteq L_r\subseteq Z$ of $A$-invariant subspaces
+(\texttt{GroupDubuc.exists\_factor}, \texttt{GroupDubuc.exists\_flag}) and applies the factors
+one at a time to a block bidiagonal operator (\texttt{GroupDubuc.lemmaS\_abstract}). We do not
+reproduce this proof. It is longer than the proof in Section~\ref{sec:lemmaS}, and the paper
+does not use the statement for a single sequence of controls. The development also contains an
+abstract form of Section~\ref{sec:ext}, in which the kernel is replaced by any function with
+the four properties used there (\texttt{AbstractExtension.IsPosKernel},
+\texttt{AbstractExtension.extension\_abs}, \texttt{AbstractExtension.reset\_bound\_abs}); it is
+not used in this paper. The two proofs share all steps other than the level-$r$ identity, so
+they are not independent verifications of the whole argument.
+\par\endgroup
+
+{\footnotesize
+\begin{longtable}{@{}>{\raggedright\arraybackslash}p{0.2\textwidth}>{\raggedright\arraybackslash}p{0.22\textwidth}>{\raggedright\arraybackslash}p{0.52\textwidth}@{}}
+\caption{Results of the paper and Lean declarations. The modules \texttt{GroupDubuc},
+\texttt{GroupDubucCH}, \texttt{CayleyWalkPositivity} and \texttt{CayleyWalkHigher} are the files
+of these names, with extension \texttt{.lean}, in the directory \texttt{Cerny/Group/}
+of the repository. The module \texttt{Circulant.Basic} is the file
+\texttt{Cerny/Circulant/Basic.lean}, and \texttt{Extension} is
+\texttt{Cerny/Extension.lean}.}\label{tab:lean}\\
+\toprule
+Result & Module & Declarations\\
+\midrule
+\endfirsthead
+\toprule
+Result & Module & Declarations\\
+\midrule
+\endhead
+\bottomrule
+\endfoot
+Theorem~\ref{thm:A} & \texttt{GroupDubucCH} &
+  \texttt{GroupDubucCH.cerny\_of\_translations\_CH}\\
+Theorem~\ref{thm:B} & \texttt{GroupDubucCH} &
+  \texttt{GroupDubucCH.extension\_CH}\\
+Theorem~\ref{thm:C} & \texttt{CayleyWalkPositivity}
+  \texttt{CayleyWalkHigher} &
+  \texttt{CayleyWalk.K\_nonneg}, \texttt{CayleyWalk.K\_pos},
+  \texttt{CayleyWalk.exists\_words\_of\_KN\_ne\_zero}, \texttt{CayleyWalk.KN\_top}\\
+Lemma~\ref{lem:pairing} & \texttt{Circulant.Basic} &
+  \texttt{Cerny.Circulant.uRow\_wordMatrix\_dotProduct}\\
+Lemma~\ref{lem:perm} & \texttt{Circulant.Basic} &
+  \texttt{Cerny.Circulant.mu\_cons\_of\_isPermutationLetter}\\
+Lemma~\ref{lem:filt} & \texttt{GroupDubuc} &
+  \texttt{GroupDubuc.genD\_mono}, \texttt{GroupDubuc.uRow\_mem\_genD},
+  \texttt{GroupDubuc.vecMul\_free\_mem\_genD}, \texttt{GroupDubuc.vecMul\_Amat\_mem\_genD},
+  \texttt{GroupDubuc.vecMul\_letter\_mem\_genD}, \texttt{GroupDubuc.genD\_le\_ker}\\
+Lemma~\ref{lem:coords} & \texttt{GroupDubucCH} &
+  \texttt{GroupDubucCH.sum\_vecMul\_of\_rowsum}, \texttt{GroupDubucCH.vecMul\_red\_apply},
+  \texttt{GroupDubucCH.eq\_zero\_of\_restrict}, \texttt{GroupDubucCH.vecMul\_pow\_red}\\
+Lemma~\ref{lem:CHZ} & \texttt{GroupDubucCH} &
+  \texttt{GroupDubucCH.cayley\_hamilton\_Z}\\
+Lemma~\ref{lem:split} & \texttt{GroupDubucCH} &
+  \texttt{GroupDubucCH.charpoly\_eq\_mul\_red}\\
+Lemma~\ref{lem:pencil} & \texttt{GroupDubucCH} &
+  \texttt{GroupDubucCH.cM\_zero\_zero}, \texttt{GroupDubucCH.cM\_zero\_succ},
+  \texttt{GroupDubucCH.cM\_succ\_zero}, \texttt{GroupDubucCH.cM\_succ\_succ},
+  \texttt{GroupDubucCH.vecMul\_cM\_mem\_genD}, \texttt{GroupDubucCH.coeff\_vecMul\_Mt\_pow}\\
+Lemma~\ref{lem:bookkeeping} & \texttt{GroupDubucCH} &
+  \texttt{GroupDubucCH.coeff\_zero\_charpoly\_red}\\
+Proposition~\ref{prop:lemmaS} & \texttt{GroupDubucCH} &
+  \texttt{GroupDubucCH.coeff\_cayley\_hamilton}\\
+Corollary~\ref{cor:rev} & \texttt{GroupDubucCH} &
+  \texttt{GroupDubucCH.charpoly\_eq\_mul\_red}, \texttt{GroupDubucCH.K\_cast\_red}\\
+Lemma~\ref{lem:regroup}, Theorem~\ref{thm:lemmaS-cayley} & \texttt{GroupDubucCH} &
+  \texttt{GroupDubucCH.cM\_expand}, \texttt{GroupDubucCH.K\_cast\_red},
+  \texttt{GroupDubucCH.chainP\_sum}\\
+Proposition~\ref{prop:support} & \texttt{GroupDubuc}
+  \texttt{CayleyWalkHigher} &
+  \texttt{GroupDubuc.exists\_words\_of\_K\_ne\_zero},
+  \texttt{CayleyWalk.exists\_words\_of\_KN\_ne\_zero}\\
+Lemma~\ref{lem:basic} & \texttt{CayleyWalkPositivity} &
+  \texttt{CayleyWalk.resM\_mul\_walkSer}, \texttt{CayleyWalk.walkSer\_mul\_resM},
+  \texttt{CayleyWalk.coeff\_R\_nonneg}, \texttt{CayleyWalk.walkSer\_mask\_of\_notMem},
+  \texttt{CayleyWalk.walkSer\_cayleyMat}, \texttt{CayleyWalk.sum\_R},
+  \texttt{CayleyWalk.coeff\_Pser\_eq\_zero}, \texttt{CayleyWalk.Pser\_empty},
+  \texttt{CayleyWalk.Pser\_univ}\\
+Lemma~\ref{lem:KPsi} & \texttt{CayleyWalkPositivity} &
+  \texttt{CayleyWalk.K\_eq\_sum}\\
+Lemma~\ref{lem:cramer} & \texttt{CayleyWalkPositivity} &
+  \texttt{CayleyWalk.det\_mul\_inv\_apply}\\
+Corollary~\ref{cor:deletion} & \texttt{CayleyWalkPositivity} &
+  \texttt{CayleyWalk.Pser\_mul\_walkSer}\\
+Lemma~\ref{lem:firstexit} & \texttt{CayleyWalkPositivity} &
+  \texttt{CayleyWalk.walkSer\_split}\\
+Lemma~\ref{lem:rec} & \texttt{CayleyWalkPositivity} &
+  \texttt{CayleyWalk.Ψ\_cons\_zero}, \texttt{CayleyWalk.Ψ\_cons\_succ},
+  \texttt{CayleyWalk.Ψ'\_zero}, \texttt{CayleyWalk.Ψ'\_succ}\\
+Proposition~\ref{prop:nonneg} & \texttt{CayleyWalkPositivity} &
+  \texttt{CayleyWalk.nonneg\_aux}, \texttt{CayleyWalk.Ψ\_nonneg},
+  \texttt{CayleyWalk.Ψ'\_nonneg}\\
+Corollary~\ref{cor:Knonneg} & \texttt{CayleyWalkPositivity} &
+  \texttt{CayleyWalk.K\_nonneg}\\
+Lemma~\ref{lem:lower} & \texttt{CayleyWalkPositivity} &
+  \texttt{CayleyWalk.stay\_le}, \texttt{CayleyWalk.exit\_le}, \texttt{CayleyWalk.stay2\_le},
+  \texttt{CayleyWalk.step\_le}\\
+Lemma~\ref{lem:simple} & \texttt{CayleyWalkPositivity} &
+  \texttt{CayleyWalk.exists\_simple}\\
+Lemma~\ref{lem:pathexit} & \texttt{CayleyWalkPositivity} &
+  \texttt{CayleyWalk.first\_exit}\\
+Lemma~\ref{lem:path} & \texttt{CayleyWalkPositivity} &
+  \texttt{CayleyWalk.path\_le}\\
+Lemma~\ref{lem:exitedge} & \texttt{CayleyWalkPositivity} &
+  \texttt{CayleyWalk.exists\_exit}\\
+Proposition~\ref{prop:engine} & \texttt{CayleyWalkPositivity} &
+  \texttt{CayleyWalk.pos\_aux}\\
+Theorem~\ref{thm:Kpos} & \texttt{CayleyWalkPositivity} &
+  \texttt{CayleyWalk.K\_pos}\\
+Lemma~\ref{lem:factor} & \texttt{GroupDubuc} &
+  \texttt{GroupDubuc.exists\_asm}, \texttt{GroupDubuc.wordMatrix\_asm},
+  \texttt{GroupDubuc.length\_asm}, \texttt{GroupDubuc.ctrlD\_asm},
+  \texttt{GroupDubuc.evalFrom\_Dword}\\
+Lemma~\ref{lem:lower-levels} & \texttt{GroupDubuc} &
+  \texttt{GroupDubuc.mu\_eq\_ncard\_of\_prev}, \texttt{GroupDubuc.genD\_orth}\\
+Lemma~\ref{lem:short} & \texttt{GroupDubucCH} &
+  \texttt{GroupDubucCH.mu\_eq\_of\_short\_CH}\\
+Lemma~\ref{lem:long} & \texttt{GroupDubuc} &
+  \texttt{GroupDubuc.pair\_zero\_of\_long}\\
+Proposition~\ref{prop:level} & \texttt{GroupDubucCH} &
+  \texttt{GroupDubucCH.orth\_level\_CH}\\
+Proposition~\ref{prop:extmethod} & \texttt{Extension} &
+  \texttt{Cerny.reset\_bound\_of\_extension}\\
+Corollary~\ref{cor:reset} & \texttt{GroupDubucCH} &
+  \texttt{GroupDubucCH.reset\_bound\_CH}\\
+\end{longtable}
+}
+
+%======================================================================
+\section{Remarks and questions}\label{sec:remarks}
+%======================================================================
+
+\begin{remark}[The case $r=0$ and averaging]\label{rem:average}
+For $r=0$ the kernel is constant: $K_0(g)=\chi_Z(d)/n$ for all $g\in G$. Indeed,
+Lemma~\ref{lem:regroup} with $r=0$ holds for all rows $u$, so $\chi_Z(A)=\sum_gK_0(g)T_g$ and
+$K_0(g)=\chi_Z(A)(e,g)$. By Lemma~\ref{lem:CHZ}, $v\,\chi_Z(A)=0$ for $v\in Z$; with
+$v=e_x-e_y$ this shows that all rows of $\chi_Z(A)$ are equal. So $K_0(x^{-1}y)=
+\chi_Z(A)(x,y)=\chi_Z(A)(e,y)=K_0(y)$ for all $x,y$, and $K_0$ is constant. Since $A$ has constant
+row sums $d$, the matrix $\chi_Z(A)$ has constant row sums $\chi_Z(d)$, which gives the value. By Theorem~\ref{thm:C}(c), $\chi_Z(d)>0$ if
+$\supp\omega$ generates $G$. In the setting of Section~\ref{sec:ext}, the identity
+\eqref{eq:sumzero} for $r=0$ then says that $\sum_{g\in G}\bigl(\mu(f\,l_g)-|S|\bigr)=0$, where
+$l_g$ is any word over $D$ with $\varphi(l_g)=g$. So the first step of the induction is an
+average over the group. Averaging arguments of this kind are discussed
+in~\cite{SteinbergAvg}; see also~\cite{Kari} for Eulerian automata.
+\end{remark}
+
+\begin{remark}[Actions that are not regular]\label{rem:nonregular}
+The proof uses that the designated letters act as a regular permutation group in two places:
+the identity $W_G(x,y)=R_{x^{-1}y}$ of Lemma~\ref{lem:basic}(d), and~\eqref{eq:T}, by which
+$P_l$ depends only on $\varphi(l)$. Section~\ref{sec:lemmaS} does not use it. One can define an
+analogue of $K_r$ for designated letters acting as arbitrary permutations of an $n$-element set:
+replace $R_g$ by the series $R_\tau(t)$ that counts the words over $D$ inducing the permutation
+$\tau$. The analogue of Theorem~\ref{thm:C}(a) fails. Take $n=5$, states $\Z/5$, and two
+designated letters: $c\colon x\mapsto x+1$ and the transposition of $0$ and $1$. A direct
+computation gives $\det(I-tA)/(1-2t)=1-t-t^2+3t^3$. The permutation $x\mapsto x+3$ is induced by
+the word $ccc$ and by no other word of length at most $4$. So the analogue of $K_0$ at this
+permutation is the coefficient of $t^4$ in $(1-t-t^2+3t^3)\,t^3$, which is $-1$. (This
+computation is not formalized.)
+\end{remark}
+
+\begin{question}\label{q:sharp}
+For which finite groups $G$ and generating sets $\Gamma$ is the bound $(n-1)^2$ of
+Theorem~\ref{thm:A} attained? We do not know whether it is attained for a non-cyclic group.
+\end{question}
+
+\begin{question}
+Is the \v{C}ern\'y conjecture true for synchronizing automata in which some set of letters
+generates a transitive permutation group? This is part of~\cite[Problem~12.38]{ACS}.
+Theorem~\ref{thm:A} is the case of a regular group.
+\end{question}
+
+\begin{question}
+By Theorem~\ref{thm:C}, the numbers $K_r(g)$ are nonnegative integers. Is there a combinatorial
+interpretation, that is, a set of objects attached to $(G,\omega,r,g)$ that $K_r(g)$ counts?
+\end{question}
+
+\section*{Acknowledgements}
+The proof of the level-$r$ identity in Section~\ref{sec:lemmaS}, by applying the
+Cayley--Hamilton theorem to the pencil $A+tB$ over a polynomial ring and extracting the
+coefficient of $t^r$, was suggested by B.~Steinberg (personal communication). It replaced a
+longer argument (Section~\ref{sec:second}).
+% AUTHOR: the original has no statement on the use of AI tools. A proposed sentence, taken from
+% the companion paper, is in the revision notes, section (e). Insert it here if it applies.
+
+\begin{thebibliography}{99}
+
+\bibitem{ACS} J.~Ara\'ujo, P.~J.~Cameron and B.~Steinberg, \emph{Between primitive and
+$2$-transitive: synchronization and its friends}, EMS Surv.\ Math.\ Sci.\ \textbf{4} (2017),
+no.~2, 101--184. arXiv:1511.03184.
+
+% UNVERIFIED: primary source not read. Bibliographic data from [VolkovList, ref. 21] and
+% [St, ref. 8]. The statement on the automata C_n is taken from [VolkovList].
+\bibitem{Cerny} J.~\v{C}ern\'y, \emph{Pozn\'amka k homog\'ennym experimentom s kone\v{c}n\'ymi
+automatmi}, Mat.-Fyz.\ \v{C}asopis Sloven.\ Akad.\ Vied \textbf{14} (1964), no.~3, 208--216.
+English translation: \emph{A note on homogeneous experiments with finite automata},
+J.~Autom.\ Lang.\ Comb.\ \textbf{24} (2019), no.~2--4, 123--132.
+
+\bibitem{Dubuc} L.~Dubuc, \emph{Sur les automates circulaires et la conjecture de \v{C}ern\'y},
+RAIRO Inform.\ Th\'eor.\ Appl.\ \textbf{32} (1998), no.~1--3, 21--34.
+
+% UNVERIFIED: primary source not read. Bibliographic data from [VolkovList, ref. 38] and
+% [St, ref. 14].
+\bibitem{Kari} J.~Kari, \emph{Synchronizing finite automata on Eulerian digraphs},
+Theoret.\ Comput.\ Sci.\ \textbf{295} (2003), no.~1--3, 223--232.
+
+% UNVERIFIED: not read. Bibliographic data from [VolkovList, ref. 39].
+\bibitem{KariVolkov} J.~Kari and M.~V.~Volkov, \emph{\v{C}ern\'y's conjecture and the road
+colouring problem}, in: J.-\'E.~Pin (ed.), Handbook of Automata Theory, Vol.~I, EMS Press,
+2021, pp.~525--565.
+
+% UNVERIFIED: chapter and theorem number recalled, not checked against the book.
+\bibitem{Lang} S.~Lang, \emph{Algebra}, revised 3rd ed., Graduate Texts in Mathematics 211,
+Springer, 2002.
+
+% UNVERIFIED: primary source not read. Bibliographic data from [St, ref. 17] and
+% [ACS, ref. 86]. The result is quoted from [St, Theorem 1.1].
+\bibitem{Pin78} J.-E.~Pin, \emph{Sur un cas particulier de la conjecture de Cerny}, in:
+Automata, Languages and Programming (Fifth Internat.\ Colloq., Udine, 1978), Lecture Notes in
+Comput.\ Sci.\ 62, Springer, 1978, pp.~345--352.
+
+% UNVERIFIED: primary source not read (title page data confirmed on the journal's web page).
+% The result is quoted from [St, Theorem 1.3], [ACS, Proposition 9.4], [VolkovList, item D4].
+\bibitem{Rystsov95} I.~K.~Rystsov, \emph{Quasioptimal bound for the length of reset words for
+regular automata}, Acta Cybernet.\ \textbf{12} (1995), no.~2, 145--152.
+
+% English version not read: its data are from [VolkovList, ref. 55]. The Ukrainian original
+% (Kibernetyka ta Systemnyi Analiz 58 (2022), no. 1, 3--10) was read; Theorem 3 is on p. 9.
+\bibitem{Rystsov22} I.~K.~Rystsov, \emph{Cerny's conjecture for automata with simple
+idempotents}, Cybernet.\ Systems Anal.\ \textbf{58} (2022), no.~1, 1--7. Translated from
+Kibernetyka ta Systemnyi Analiz \textbf{58} (2022), no.~1, 3--10 (in Ukrainian).
+
+\bibitem{Rystsov25} I.~Rystsov, \emph{\v{C}ern\'y type automata and rank conjecture}, preprint,
+arXiv:2501.19166 (2025).
+
+\bibitem{St} B.~Steinberg, \emph{\v{C}ern\'y's conjecture and group representation theory},
+J.~Algebraic Combin.\ \textbf{31} (2010), no.~1, 83--109. arXiv:0808.1429.
+
+\bibitem{SteinbergAvg} B.~Steinberg, \emph{The averaging trick and the \v{C}ern\'y conjecture},
+Internat.\ J.~Found.\ Comput.\ Sci.\ \textbf{22} (2011), no.~7, 1697--1706. arXiv:0910.0410.
+
+\bibitem{RC} J.~Thompson, \emph{Regular clusters and the \v{C}ern\'y bound}, preprint, 2026,
+\url{https://github.com/empath-nirvana/cerny-regular-clusters}, file
+\texttt{paper/regular\_clusters.pdf}.
+
+% UNVERIFIED: not read. Bibliographic data from the survey notes of this project.
+\bibitem{Volkov08} M.~V.~Volkov, \emph{Synchronizing automata and the \v{C}ern\'y conjecture},
+in: Language and Automata Theory and Applications (LATA 2008), Lecture Notes in Comput.\ Sci.\
+5196, Springer, 2008, pp.~11--27.
+
+% UNVERIFIED: not read. Bibliographic data from [VolkovList, ref. 76].
+\bibitem{Volkov22} M.~V.~Volkov, \emph{Synchronization of finite automata}, Russian Math.\
+Surveys \textbf{77} (2022), no.~5, 819--891.
+
+\bibitem{VolkovList} M.~V.~Volkov, \emph{List of results on the \v{C}ern\'y conjecture and reset
+thresholds for synchronizing automata}, preprint, arXiv:2508.15655v4 (2026).
+
+\bibitem{Zhu} Y.~Zhu, \emph{A quadratic upper bound on the reset thresholds of synchronizing
+automata containing a transitive permutation group}, in: 44th IARCS Annual Conference on
+Foundations of Software Technology and Theoretical Computer Science (FSTTCS 2024), LIPIcs 323,
+Schloss Dagstuhl, 2024, pp.~34:1--34:14. arXiv:2407.08135.
+
+\end{thebibliography}
+
+\end{document}

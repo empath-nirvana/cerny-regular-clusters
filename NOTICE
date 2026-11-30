@@ -1,0 +1,40 @@
+This repository contains files derived from other Apache-2.0 projects.
+
+1. google-deepmind/formal-conjectures (Apache License 2.0)
+   https://github.com/google-deepmind/formal-conjectures
+
+   The following file derives from that project and has been modified. It keeps its
+   original copyright and licence header ("Copyright 2026 The Formal Conjectures Authors").
+
+     Cerny/DFA.lean   (from FormalConjecturesForMathlib/Computability/DFA.lean)
+
+   The following files carry the Formal Conjectures header; they first appear in this
+   author's history:
+
+     Cerny/DFA/Augmentation.lean
+     Cerny/DFA/Classes.lean
+     Cerny/DFA/Matrix.lean
+     Cerny/Historical/Eulerian.lean
+
+   The module names were changed from FormalConjecturesForMathlib.Computability.DFA.* to
+   Cerny.DFA.*.
+
+2. Portions ported from other Apache-2.0 Lean developments, as stated in the files:
+
+     Cerny/Historical/Eulerian.lean            portions ported from `Cerny.lean` by GitHub
+                                               user baobingzhang (TheJustinSunPrize/awards#605)
+     Cerny/Historical/Circulant/Spectral.lean  portions ported from A. Borisov, `cerny-lean`,
+                                               `Cerny/ClusterBalanced.lean`
+
+3. PalomarRegistry/PalomarTemplate (Apache License 2.0)
+   https://github.com/PalomarRegistry/PalomarTemplate
+
+   The following files are copied from that project without change:
+
+     scripts/check-lean-sources.py
+     scripts/validate-formalization.rb
+     scripts/verify-comparator.sh
+     Gemfile
+     Gemfile.lock
+
+   The CI workflow .github/workflows/build.yml is adapted from its .github/workflows/ci.yml.

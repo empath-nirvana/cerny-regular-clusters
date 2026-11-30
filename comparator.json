@@ -1,0 +1,15 @@
+{
+  "challenge_module": "Challenge",
+  "solution_module": "Solution",
+  "theorem_names": [
+    "RegularClusterCerny.relative_extension",
+    "RegularClusterCerny.regular_cluster_reset_bound",
+    "RegularClusterCerny.regular_cluster_cerny",
+    "RegularClusterCerny.finite_group_cerny"
+  ],
+  "permitted_axioms": [
+    "propext",
+    "Quot.sound",
+    "Classical.choice"
+  ]
+}

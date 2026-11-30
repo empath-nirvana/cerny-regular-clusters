@@ -1,0 +1,262 @@
+# yaml-language-server: $schema=https://raw.githubusercontent.com/mathlib-initiative/formalization.yaml/main/schema/formalization.schema.json
+version: "v0.4"
+
+project:
+  name: "Regular clusters and the Černý bound"
+  description: >-
+    A synchronizing automaton with n states has a reset word: a word that maps
+    every state to one state. The Černý conjecture asserts that it then has a
+    reset word of length at most (n-1)^2. This repository proves in Lean 4, with
+    Mathlib, the following case. Let C be a set of m states and Γ a nonempty set
+    of letters such that the letters of Γ map C into itself and act on C as the
+    right translations of a finite group G, the translations by these letters
+    generate G, and every word of length ℓ over Γ maps every state into C (a
+    regular cluster). Then the automaton has a reset word of length at most
+    (m-1)(n-1) + mℓ, and also one of length at most (n-1)^2. The case C = Q is
+    proved in the form: if the states are the elements of a finite group G of
+    order n and, for each element g of a generating set of G, some letter acts
+    as x ↦ xg, with the other letters arbitrary, then a synchronizing automaton
+    of this kind has a reset word of length at most (n-1)^2; in Steinberg's
+    terminology, every finite group is a Černý group. These results cover a
+    special class of automata. They do not prove the Černý conjecture in
+    general. The case |Γ| = 1 is Y. Zhu's
+    one-cluster theorem, which the repository also formalizes as a supporting
+    file but which is not among the compared statements. The proofs follow
+    Dubuc's extension method. Two earlier results of the author, with their
+    original proofs, are kept for historical interest and are not compared:
+    finite p-groups are Černý groups (assuming Dubuc's theorem for circular
+    automata), and a first proof that every finite group is a Černý group.
+    Known before: for C = Q, I. K. Rystsov (2022) proved the bound (n-1)^2 when
+    every letter other than the translations is a simple idempotent; when one
+    letter of Γ alone generates G, the automaton is one-cluster and the bound
+    (m-1)(n-1) + mℓ follows from Y. Zhu's theorem, and for C = Q from Dubuc's
+    theorem. The papers claim the general statements: arbitrary further letters
+    for C = Q, and regular clusters in general. No earlier proof of the general
+    statements was found in a literature search; the papers list the sources
+    searched. The papers are preprints and no human referee has reviewed them.
+  authors:
+    - "John Thompson"
+  license: "Apache-2.0"
+  responsible_maintainers:
+    - "John Thompson"
+
+classification:
+  arxiv: [math.CO, cs.FL]
+  msc2020: [68Q45, 20M35, 20B05]
+
+sources:
+  - title: "Regular clusters and the Černý bound: a proof by returns, free slots and adjugates"
+    type: original-proof
+    relationship: other
+    authors:
+      - "John Thompson"
+    contributors:
+      - name: "Benjamin Steinberg"
+        role: "posed the question for regular clusters; suggested the Cayley–Hamilton route for the pencil A + tB used in the finite-group paper; rewrote the exposition of the proof (returns, free slots and adjugates) that the Lean formalization follows; declined co-authorship"
+    id: "paper/regular_clusters_v2.pdf (source paper/regular_clusters_v2.tex), preprint, November 2026"
+    location: "Theorem 1.1 (relative extension) and Theorem 1.2 (reset bound (m-1)(n-1) + mℓ and Černý bound); formalized in Cerny/RegularClusters/Paper.lean, one declaration per numbered statement"
+    note: >-
+      The main paper of this repository. It is the exposition of the result
+      rewritten by B. Steinberg, published under the author's name at his request,
+      with corrections found by the Lean formalization. An earlier version
+      (paper/regular_clusters.pdf) is kept for historical interest. No referee
+      has reviewed the rewritten paper; the earlier version was refereed by an AI
+      panel on 2026-11-27. No human referee has reviewed either.
+    author_endorsement: "participated"
+  - title: "Every finite group is a Černý group"
+    type: paper
+    relationship: other
+    authors:
+      - "John Thompson"
+    id: "paper/finite_groups.pdf (source paper/finite_groups.tex), preprint, November 2026"
+    location: "Theorem A (every finite group is a Černý group) and Theorem B (extension within n letters)"
+    note: >-
+      Companion preprint by the same author, contained in this repository. It
+      presents the case C = Q (the compared theorem finite_group_cerny), which
+      is also first presented here. The compared proof derives it from Theorem
+      1.2 of the regular-cluster paper with C = Q and ℓ = 0; the paper's own
+      proof is kept in Cerny/Historical/Group. Its Lean section refers to this repository
+      at release tag v1.0. Refereed by an AI panel, revised, and read
+      independently by a second AI reader on 2026-11-27. No human referee has
+      reviewed it.
+    author_endorsement: "participated"
+  - title: "The Černý conjecture for one-cluster automata via annular spectral descent"
+    type: paper
+    relationship: background
+    authors:
+      - "Y. Zhu"
+    id: "arXiv:2607.19675"
+    note: >-
+      The case |Γ| = 1 (one-cluster automata). The repository contains a
+      formalization of this theorem (Cerny/RegularClusters/Support/OneCluster.lean), but it is not one
+      of the compared statements of this entry.
+    author_endorsement: "not-contacted"
+  - title: "Černý's conjecture and group representation theory"
+    type: paper
+    relationship: background
+    authors:
+      - "B. Steinberg"
+    id: "arXiv:0808.1429"
+    location: "J. Algebraic Combin. 31 (2010), no. 1, 83–109"
+    note: "Source of the notion of a Černý group."
+    author_endorsement: "n/a"
+  - title: "Sur les automates circulaires et la conjecture de Černý"
+    type: paper
+    relationship: background
+    authors:
+      - "L. Dubuc"
+    location: "RAIRO Inform. Théor. Appl. 32 (1998), no. 1–3, 21–34"
+    note: "The extension method for circular automata, whose architecture the proofs follow."
+    author_endorsement: "n/a"
+  - title: "Between primitive and 2-transitive: synchronization and its friends"
+    type: paper
+    relationship: background
+    authors:
+      - "J. Araújo"
+      - "P. J. Cameron"
+      - "B. Steinberg"
+    id: "arXiv:1511.03184"
+    location: "EMS Surv. Math. Sci. 4 (2017), no. 2, 101–184; Problem 12.37 (Problem 12.36 in arXiv v1)"
+    note: >-
+      Survey cited by the papers. The question whether every finite group is a
+      Černý group is Problem 12.37 in the published version (Problem 12.36 in
+      arXiv v1).
+    author_endorsement: "n/a"
+  - title: "Cerny's conjecture for automata with simple idempotents"
+    type: paper
+    relationship: background
+    authors:
+      - "I. K. Rystsov"
+    location: "Cybernetics and Systems Analysis 58 (2022), no. 1, 1–7; Theorem 3"
+    note: >-
+      Proves the bound (n-1)^2 when the permutation letters generate a regular
+      permutation group and every other letter is a simple idempotent (a map that
+      moves exactly one state). This is the case C = Q of the compared theorems
+      when the letters outside the translations are simple idempotents.
+      Translated from Kibernetyka ta Systemnyi Analiz 58 (2022), no. 1, 3–10
+      (in Ukrainian).
+    author_endorsement: "n/a"
+
+related_formalizations:
+  - id: "https://github.com/google-deepmind/formal-conjectures"
+    relationship: adapts
+    note: >-
+      Apache-2.0. Cerny/DFA.lean is a modified copy of
+      FormalConjecturesForMathlib/Computability/DFA.lean (synchronizing words for
+      Mathlib's DFA). The files in Cerny/DFA/ and Cerny/Historical/Eulerian.lean carry that
+      project's licence header. See NOTICE.
+  - id: "https://github.com/antonborisov571/cerny-lean"
+    relationship: other
+    note: >-
+      Apache-2.0. Portions of Cerny/Historical/Circulant/Spectral.lean are ported from its
+      Cerny/ClusterBalanced.lean, as stated in the file and in NOTICE. These
+      portions belong to the historical proofs only; the compared theorems do
+      not depend on them.
+  - id: "https://github.com/TheJustinSunPrize/awards/pull/605"
+    relationship: other
+    note: >-
+      Cerny.lean by GitHub user baobingzhang (Apache-2.0). Portions of
+      Cerny/Historical/Eulerian.lean are ported from it, as stated in the file
+      and in NOTICE. These portions belong to the historical proofs only; the
+      compared theorems do not depend on them.
+
+status:
+  scope: >-
+    Compared statements (Challenge.lean): the relative extension (Theorem
+    1.1), the reset bound (m-1)(n-1) + mℓ for synchronizing automata with a
+    regular cluster, the Černý bound (n-1)^2 for the same automata, and the
+    Černý bound for automata on a finite group with translations by a
+    generating set (the case C = Q). The library also proves Zhu's one-cluster
+    theorem (a supporting file) and two historical results with their original
+    proofs (Cerny/Historical; finite p-groups, assuming Dubuc's theorem for
+    circular automata, and finite groups); these are not compared. Gap: this
+    is a special class of automata. The general Černý conjecture is not
+    claimed and is not proved.
+  sorry_count: 0
+  sorry_in_definitions: 0
+  axioms: [propext, Classical.choice, Quot.sound]
+
+automation:
+  methods:
+    - method: agent
+      models: ["Claude Fable 5.2 and Claude Opus 5.5 (Anthropic), via Claude Code"]
+      framework: "Claude Code"
+      tool_setup: >-
+        AI agents in Claude Code wrote the Lean proofs and drafted the papers
+        under the author's direction. Lean and Mathlib check the proofs.
+      cost:
+        wall_time: "unknown"
+        spend_usd: "unknown"
+        hardware: "unknown"
+      prompting_notes: "n/a"
+    - method: other
+      # OWNER: give the exact ChatGPT model identifiers used, if known.
+      models: ["ChatGPT (OpenAI)"]
+      framework: "ChatGPT"
+      tool_setup: "Used for mathematical exploration, not for the Lean proofs."
+      cost:
+        wall_time: "unknown"
+        spend_usd: "unknown"
+        hardware: "unknown"
+  spend_usd: "unknown"
+  notes: >-
+    The author directed the work. The proofs were produced by AI agents and are
+    checked by Lean. The author is responsible for the statements and the
+    metadata.
+
+fidelity:
+  divergences: >-
+    The Lean statements give the regular cluster by a bijection e : C ≃ G and a
+    labelling φ : α → G of the letters, rather than by an abstract regular
+    action; the values of φ outside Γ do not matter. The group G is assumed
+    finite ([Fintype G]), which follows from e. Γ is a finite set of letters
+    and must be nonempty: with Γ empty and ℓ > 0 the tail condition is vacuous.
+    In the finite-group theorem the generating set is an arbitrary subset of G
+    with one translation letter per element. Automata are Mathlib's DFA; the
+    start and accepting states are not used. The Challenge restates the
+    library's definitions of reset word, synchronizing automaton, regular
+    cluster and translation letters with the same bodies. The library theorems
+    assume decidable equality on letters, states and the group; the Challenge
+    statements do not, and the Solution supplies it classically.
+
+review:
+  status: "agent-reviewed"
+  reviewers:
+    - "AI referee panel (AI agents), 2026-11-27"
+    - "Second AI reader (AI agent), 2026-11-27"
+  notes: >-
+    The Lean proofs are machine-checked; Comparator compares the Solution with
+    the Challenge. Each paper was refereed by an AI panel, revised, and read
+    independently by a second AI reader on 2026-11-27. No human referee has
+    reviewed them. The agreement between the Lean statements and the papers was
+    checked by reading, not by machine.
+
+alignment:
+  namespace: "RegularClusterCerny"
+  statements:
+    - source: "Regular clusters and the Černý bound, Theorem 1.1 (relative extension)"
+      lean: "RegularClusterCerny.relative_extension"
+      module: "Challenge"
+      status: "proved"
+      note: "Proved from Cerny.RegularClusters.theorem_1_1; tailSet and nu are unfolded."
+    - source: "Regular clusters and the Černý bound, Theorem 1.2 (reset bound)"
+      lean: "RegularClusterCerny.regular_cluster_reset_bound"
+      module: "Challenge"
+      status: "proved"
+      note: "Proved from Cerny.RegularClusters.theorem_1_2 (first part)."
+    - source: "Regular clusters and the Černý bound, Theorem 1.2 (Černý bound)"
+      lean: "RegularClusterCerny.regular_cluster_cerny"
+      module: "Challenge"
+      status: "proved"
+      note: "Proved from Cerny.RegularClusters.theorem_1_2 (last part)."
+    - source: "Every finite group is a Černý group, Theorem A"
+      lean: "RegularClusterCerny.finite_group_cerny"
+      module: "Challenge"
+      status: "proved"
+      note: "Proved from Cerny.RegularClusters.theorem_1_2 with C = Q and ℓ = 0 (Cerny.RegularClusters.finite_group_cerny)."
+
+acknowledgements: >-
+  Mathlib. The google-deepmind/formal-conjectures project for the DFA
+  definitions. A. Borisov and GitHub user baobingzhang for Lean code ported in
+  supporting files. Benjamin Steinberg, who posed the question of regular
+  clusters and helped clarify and rewrite the proof.
